@@ -61,6 +61,8 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .event-month, .song-artist { margin-top: 24px; }
 .event-month > header, .song-artist > header { display: flex; align-items: baseline; gap: 10px; }
 .event-month > header p, .event-month > header h3, .song-artist > header h3 { margin: 0; }
+.event-month > header h3 { font-size: 19px; font-weight: 700; }
+.event-month > header span { color: #ccc; font-size: 13px; }
 .event-records, .song-cards, #media-list { margin-top: 8px; }
 .event-card, .song-card, .media-card { padding: 8px 0; border-bottom: 1px solid #444; content-visibility: auto; contain-intrinsic-size: auto 80px; }
 .event-card { padding: 0; }

@@ -328,7 +328,7 @@ function renderEvents() {
   title.textContent = isFocused ? '該当のイベント' : active.length ? `${label}の絞り込み結果` : `${label}のイベント`;
   description.textContent = isFocused ? `${visible.length.toLocaleString('ja-JP')}件を表示しています。` : `${visible.length.toLocaleString('ja-JP')}件を表示。${active.length ? `「${active.join('・')}」を${filterLogic === 'and' ? 'すべて満たす（AND）' : 'いずれかを満たす（OR）'}条件で絞り込んでいます。` : '開催月ごとに、日付順で表示しています。'}`;
   visible.forEach((event) => { const key = `${event.year}-${String(event.month).padStart(2, '0')}`; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(event); });
-  list.innerHTML = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'ja')).map(([key, group]) => { const [year] = key.split('-'); return `<section class="event-month"><header><p>${year}</p><h3>${monthFormatter.format(new Date(`${key}-01T00:00`))}</h3><span>${group.length} EVENTS</span></header><div class="event-records">${group.map(eventMarkup).join('')}</div></section>`; }).join('');
+  list.innerHTML = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'ja')).map(([key, group]) => { const [year] = key.split('-'); return `<section class="event-month"><header><h3>${year}年${monthFormatter.format(new Date(`${key}-01T00:00`))}</h3><span>${group.length.toLocaleString('ja-JP')}イベント</span></header><div class="event-records">${group.map(eventMarkup).join('')}</div></section>`; }).join('');
   empty.hidden = visible.length !== 0;
 }
 
