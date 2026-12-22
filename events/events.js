@@ -164,8 +164,9 @@ function detailsMarkup(event) {
   const { price, purchaseBenefits } = notesFor(event);
   const details = [['会場', event.venue], ['予約特典', event.benefit], ['料金', price], ['出演者', event.performers], ['衣装', event.outfit], ['共演者', event.guests]].filter(([, value]) => value && value !== '-');
   const setlist = setlistMarkup(event);
-  if (!details.length && !event.url && !setlist && !purchaseBenefits.length) return '';
-  return `<details class="event-details"><summary>詳細を見る</summary><div class="event-detail-content${details.length && setlist ? ' event-detail-content--with-setlist' : ''}">${details.length ? `<div class="event-details-grid">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${detailValueMarkup(label, value)}</dd></div>`).join('')}</div>` : ''}${setlist}</div>${event.url ? `<a class="event-source" href="${escapeHtml(event.url)}" target="_blank" rel="noreferrer">イベントURLを開く ↗</a>` : ''}${purchaseBenefitsMarkup(purchaseBenefits)}</details>`;
+  const topics = topicsMarkup(event);
+  if (!details.length && !event.url && !setlist && !purchaseBenefits.length && !topics) return '';
+  return `<details class="event-details"><summary>詳細を見る</summary>${topics}<div class="event-detail-content${details.length && setlist ? ' event-detail-content--with-setlist' : ''}">${details.length ? `<div class="event-details-grid">${details.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${detailValueMarkup(label, value)}</dd></div>`).join('')}</div>` : ''}${setlist}</div>${event.url ? `<a class="event-source" href="${escapeHtml(event.url)}" target="_blank" rel="noreferrer">イベントURLを開く ↗</a>` : ''}${purchaseBenefitsMarkup(purchaseBenefits)}</details>`;
 }
 function performersMarkup(value) {
   const performers = splitValues(value);
@@ -176,9 +177,9 @@ function eventMarkup(event) {
   const status = event.status === 'cancelled' ? '<span class="event-status">中止</span>' : event.status === 'postponed' ? '<span class="event-status">延期</span>' : '';
   const oneManClass = event.oneMan ? ' event-card--one-man' : '';
   const notes = notesFor(event);
-  const hasDetails = [event.venue, event.benefit, notes.price, event.performers, event.outfit, event.guests, event.url].some((value) => value && value !== '-') || (event.setlists ?? []).length || notes.purchaseBenefits.length;
+  const hasDetails = [event.venue, event.benefit, notes.price, event.performers, event.outfit, event.guests, event.url].some((value) => value && value !== '-') || (event.setlists ?? []).length || notes.purchaseBenefits.length || notes.topics.length;
   const details = hasDetails ? `<details class="event-details" data-event-index="${event.index}"><summary>詳細を見る</summary></details>` : '';
-  return `<article class="event-card${oneManClass}"><time datetime="${escapeHtml(event.date)}"><span>${String(event.month).padStart(2, '0')}</span><strong>${String(event.day).padStart(2, '0')}</strong><small>${event.time || 'TIME N/A'}</small></time><div class="event-main"><div class="event-card-summary"><div><h3>${escapeHtml(event.title)}${status}</h3>${event.venue ? `<p class="event-venue">${escapeHtml(event.venue)}</p>` : ''}</div>${performersMarkup(event.performers)}</div>${topicsMarkup(event)}${details}</div></article>`;
+  return `<article class="event-card${oneManClass}"><time datetime="${escapeHtml(event.date)}"><span>${String(event.month).padStart(2, '0')}</span><strong>${String(event.day).padStart(2, '0')}</strong><small>${event.time || 'TIME N/A'}</small></time><div class="event-main"><div class="event-card-summary"><div><h3>${escapeHtml(event.title)}${status}</h3>${event.venue ? `<p class="event-venue">${escapeHtml(event.venue)}</p>` : ''}</div>${performersMarkup(event.performers)}</div>${details}</div></article>`;
 }
 
 // Closed details are expanded only when requested, avoiding thousands of hidden nodes.
