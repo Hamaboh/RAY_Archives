@@ -176,11 +176,10 @@ function performersMarkup(value) {
 function eventMarkup(event) {
   const status = event.status === 'cancelled' ? '<span class="event-status">中止</span>' : event.status === 'postponed' ? '<span class="event-status">延期</span>' : '';
   const oneManClass = event.oneMan ? ' event-card--one-man' : '';
-  const notes = notesFor(event);
-  const hasDetails = [event.venue, event.benefit, notes.price, event.performers, event.outfit, event.guests, event.url].some((value) => value && value !== '-') || (event.setlists ?? []).length || notes.purchaseBenefits.length || notes.topics.length;
-  const details = hasDetails ? `<details class="event-details" data-event-index="${event.index}"><summary>詳細を見る</summary></details>` : '';
   const dateLabel = `${event.year}年${String(event.month).padStart(2, '0')}月${String(event.day).padStart(2, '0')}日`;
-  return `<article class="event-card${oneManClass}"><time datetime="${escapeHtml(event.date)}"><span>${escapeHtml(dateLabel)}</span><small>${escapeHtml(event.time || 'TIME N/A')}</small></time><div class="event-main"><div class="event-card-summary"><div><h3>${escapeHtml(event.title)}${status}</h3>${event.venue ? `<p class="event-venue">${escapeHtml(event.venue)}</p>` : ''}</div>${performersMarkup(event.performers)}</div>${details}</div></article>`;
+  const timeMatch = /^(\d{1,2}):(\d{2})$/.exec(event.time || '');
+  const timeLabel = timeMatch ? `${timeMatch[1].padStart(2, '0')}時${timeMatch[2]}分` : (event.time || '時刻未定');
+  return `<article class="event-card${oneManClass}"><details class="event-details" data-event-index="${event.index}"><summary class="event-summary-row"><time datetime="${escapeHtml(event.date)}">${escapeHtml(dateLabel)} ${escapeHtml(timeLabel)}</time><div class="event-main"><div class="event-card-summary"><div><h3>${escapeHtml(event.title)}${status}</h3>${event.venue ? `<p class="event-venue">${escapeHtml(event.venue)}</p>` : ''}</div>${performersMarkup(event.performers)}</div></div></summary></details></article>`;
 }
 
 // Closed details are expanded only when requested, avoiding thousands of hidden nodes.
@@ -192,7 +191,12 @@ list.addEventListener('toggle', (event) => {
   const template = document.createElement('template');
   template.innerHTML = detailsMarkup(record);
   const contents = template.content.querySelector('details');
-  if (contents) detail.innerHTML = contents.innerHTML;
+  if (contents) {
+    contents.querySelector('summary')?.remove();
+    detail.append(...contents.childNodes);
+  } else {
+    detail.insertAdjacentHTML('beforeend', '<p>詳細情報はありません。</p>');
+  }
   detail.removeAttribute('data-event-index');
 }, true);
 
