@@ -81,14 +81,15 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .song-credits { margin-top: 5px; }
 .event-details > :not(summary) { margin-left: 232px; }
 .event-detail-content--with-setlist { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-.event-details-grid div { margin: 6px 0; }
+.event-details-grid div { margin: 0; padding: 6px 0; }
+.event-details-grid div:not(:last-child), .setlist-tracks li:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,.13); }
 .event-details-grid dt, .song-meta dt, .song-credits dt { color: #bbb; font-size: 11px; }
 .event-details-grid dd, .song-meta dd, .song-credits dd { margin: 0; overflow-wrap: anywhere; }
 .event-setlists, .event-purchase-benefits { margin: 8px 0; }
 .setlist-heading, .setlist-type { margin: 0; }
 .setlist-form { margin-left: 6px; color: #bbb; font-size: 11px; }
 .setlist-tracks { padding: 0; list-style: none; }
-.setlist-tracks li { display: flex; gap: 8px; }
+.setlist-tracks li { display: flex; gap: 8px; padding: 3px 0; }
 .setlist-group { margin-bottom: 12px; }
 .song-filter-fields { display: flex; flex-wrap: wrap; gap: 10px; }
 .song-filter-fields label { display: grid; gap: 4px; }
