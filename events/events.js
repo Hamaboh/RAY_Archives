@@ -179,7 +179,8 @@ function eventMarkup(event) {
   const notes = notesFor(event);
   const hasDetails = [event.venue, event.benefit, notes.price, event.performers, event.outfit, event.guests, event.url].some((value) => value && value !== '-') || (event.setlists ?? []).length || notes.purchaseBenefits.length || notes.topics.length;
   const details = hasDetails ? `<details class="event-details" data-event-index="${event.index}"><summary>詳細を見る</summary></details>` : '';
-  return `<article class="event-card${oneManClass}"><time datetime="${escapeHtml(event.date)}"><span>${String(event.month).padStart(2, '0')}</span><strong>${String(event.day).padStart(2, '0')}</strong><small>${event.time || 'TIME N/A'}</small></time><div class="event-main"><div class="event-card-summary"><div><h3>${escapeHtml(event.title)}${status}</h3>${event.venue ? `<p class="event-venue">${escapeHtml(event.venue)}</p>` : ''}</div>${performersMarkup(event.performers)}</div>${details}</div></article>`;
+  const dateLabel = `${event.year}年${String(event.month).padStart(2, '0')}月${String(event.day).padStart(2, '0')}日`;
+  return `<article class="event-card${oneManClass}"><time datetime="${escapeHtml(event.date)}"><span>${escapeHtml(dateLabel)}</span><small>${escapeHtml(event.time || 'TIME N/A')}</small></time><div class="event-main"><div class="event-card-summary"><div><h3>${escapeHtml(event.title)}${status}</h3>${event.venue ? `<p class="event-venue">${escapeHtml(event.venue)}</p>` : ''}</div>${performersMarkup(event.performers)}</div>${details}</div></article>`;
 }
 
 // Closed details are expanded only when requested, avoiding thousands of hidden nodes.

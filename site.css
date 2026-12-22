@@ -63,7 +63,7 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .event-month > header p, .event-month > header h3, .song-artist > header h3 { margin: 0; }
 .event-records, .song-cards, #media-list { margin-top: 8px; }
 .event-card, .song-card, .media-card { padding: 8px 0; border-bottom: 1px solid #444; content-visibility: auto; contain-intrinsic-size: auto 80px; }
-.event-card { display: grid; grid-template-columns: 75px minmax(0, 1fr); gap: 12px; }
+.event-card { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; }
 .event-card--one-man { outline: 1px solid #a44; outline-offset: -1px; padding-left: 4px; }
 .event-card time span, .event-card time strong, .event-card time small { display: block; font-size: 12px; }
 .event-card-summary { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
@@ -122,7 +122,7 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .statistics-table-scroll th, .statistics-table-scroll td { padding: 5px 8px; border: 1px solid #777; text-align: left; white-space: nowrap; }
 @media (max-width: 640px) {
   .site-header { gap: 8px; }
-  .event-card { grid-template-columns: 55px minmax(0,1fr); gap: 6px; }
+  .event-card { grid-template-columns: 120px minmax(0,1fr); gap: 6px; }
   .event-card-summary, .song-card-main { display: block; }
   .event-performers { margin-top: 4px; }
   .event-detail-content--with-setlist, .statistics-table-groups--with-ray { grid-template-columns: 1fr; }
