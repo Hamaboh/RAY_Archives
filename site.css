@@ -68,6 +68,8 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .event-card time span, .event-card time strong, .event-card time small { display: block; font-size: 12px; }
 .event-card-summary { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
 .event-main h3, .event-venue, .media-card-main h3, .media-card-main p { margin: 0; }
+.event-card-summary h3, .event-card-summary .event-venue { display: inline; }
+.event-venue::before { content: ' ｜ '; white-space: pre; }
 .event-performers { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .event-performers li { border: 1px solid #666; padding: 1px 4px; font-size: 11px; }
 .event-topics p { margin: 6px 0 0; color: #aaa; font-size: 11px; }
