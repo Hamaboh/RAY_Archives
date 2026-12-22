@@ -175,8 +175,24 @@ function performersMarkup(value) {
 function eventMarkup(event) {
   const status = event.status === 'cancelled' ? '<span class="event-status">中止</span>' : event.status === 'postponed' ? '<span class="event-status">延期</span>' : '';
   const oneManClass = event.oneMan ? ' event-card--one-man' : '';
-  return `<article class="event-card${oneManClass}"><time datetime="${escapeHtml(event.date)}"><span>${String(event.month).padStart(2, '0')}</span><strong>${String(event.day).padStart(2, '0')}</strong><small>${event.time || 'TIME N/A'}</small></time><div class="event-main"><div class="event-card-summary"><div><h3>${escapeHtml(event.title)}${status}</h3>${event.venue ? `<p class="event-venue">${escapeHtml(event.venue)}</p>` : ''}</div>${performersMarkup(event.performers)}</div>${topicsMarkup(event)}${detailsMarkup(event)}</div></article>`;
+  const notes = notesFor(event);
+  const hasDetails = [event.venue, event.benefit, notes.price, event.performers, event.outfit, event.guests, event.url].some((value) => value && value !== '-') || (event.setlists ?? []).length || notes.purchaseBenefits.length;
+  const details = hasDetails ? `<details class="event-details" data-event-index="${event.index}"><summary>詳細を見る</summary></details>` : '';
+  return `<article class="event-card${oneManClass}"><time datetime="${escapeHtml(event.date)}"><span>${String(event.month).padStart(2, '0')}</span><strong>${String(event.day).padStart(2, '0')}</strong><small>${event.time || 'TIME N/A'}</small></time><div class="event-main"><div class="event-card-summary"><div><h3>${escapeHtml(event.title)}${status}</h3>${event.venue ? `<p class="event-venue">${escapeHtml(event.venue)}</p>` : ''}</div>${performersMarkup(event.performers)}</div>${topicsMarkup(event)}${details}</div></article>`;
 }
+
+// Closed details are expanded only when requested, avoiding thousands of hidden nodes.
+list.addEventListener('toggle', (event) => {
+  const detail = event.target;
+  if (!(detail instanceof HTMLDetailsElement) || !detail.open || !detail.hasAttribute('data-event-index')) return;
+  const record = events[Number(detail.dataset.eventIndex)];
+  if (!record) return;
+  const template = document.createElement('template');
+  template.innerHTML = detailsMarkup(record);
+  const contents = template.content.querySelector('details');
+  if (contents) detail.innerHTML = contents.innerHTML;
+  detail.removeAttribute('data-event-index');
+}, true);
 
 function activeFilterLabels() {
   const values = valueFilters.filter(({ key }) => filterState[key].size).map(({ key, label }) => filterState[key].size > 1 ? `${label}（${valueLogic[key].toUpperCase()}）` : label);
@@ -312,7 +328,7 @@ function renderEvents() {
 
 try {
   const response = await fetch('../data/events.json', { cache: 'no-cache' }); if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  events = ((await response.json()).events ?? []).map(canonicaliseEvent);
+  events = ((await response.json()).events ?? []).map((event, index) => ({ ...canonicaliseEvent(event), index }));
   total.textContent = events.length.toLocaleString('ja-JP');
   yearTotal.textContent = new Set(events.map((event) => event.year)).size.toLocaleString('ja-JP');
   selectedYear = 'all';

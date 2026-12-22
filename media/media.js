@@ -23,6 +23,7 @@ function artistMarkup(artists) {
 }
 
 function recordLinks(record) {
+  if (record.normalizedLinks) return record.normalizedLinks;
   const links = record.links?.length ? record.links : [{ medium: record.medium, url: record.url }];
   return links.map(({ medium, url }) => ({ medium: mediaLabel(medium), url: safeUrl(url) })).filter(({ url }) => url);
 }
@@ -57,14 +58,18 @@ try {
   const response = await fetch('../data/media.json', { cache: 'no-cache' });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const payload = await response.json();
-  const records = (payload.media ?? []).map((record) => ({
-    ...record,
-    title: normalise(record.title),
-    medium: normalise(record.medium),
-    dateLabel: normalise(record.dateLabel),
-    artists: (record.artists ?? []).map(normalise).filter(Boolean),
-    links: (record.links ?? []).map((link) => ({ medium: normalise(link.medium), url: normalise(link.url) })),
-  })).sort(orderByDate);
+  const records = (payload.media ?? []).map((record) => {
+    const normalized = {
+      ...record,
+      title: normalise(record.title),
+      medium: normalise(record.medium),
+      dateLabel: normalise(record.dateLabel),
+      artists: (record.artists ?? []).map(normalise).filter(Boolean),
+      links: (record.links ?? []).map((link) => ({ medium: normalise(link.medium), url: normalise(link.url) })),
+    };
+    normalized.normalizedLinks = recordLinks(normalized);
+    return normalized;
+  }).sort(orderByDate);
   const mediums = [...new Set(records.flatMap((record) => recordLinks(record).map(({ medium }) => medium)))].sort((first, second) => first.localeCompare(second, 'ja'));
   filter.innerHTML += mediums.map((medium) => `<option value="${escapeHtml(medium)}">${escapeHtml(medium)}</option>`).join('');
   artistFilter.innerHTML += artistOptions.map((artist) => `<option value="${escapeHtml(artist)}">${escapeHtml(artist)}</option>`).join('');
