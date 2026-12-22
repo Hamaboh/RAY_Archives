@@ -4,19 +4,19 @@ body { margin: 0; background: #000; color: #fff; font: 14px/1.5 "Meiryo UI", Mei
 a { color: #fff; }
 button, input, select { font: inherit; }
 button, select, summary { cursor: pointer; }
-button, input, select { padding: 5px 8px; border: 1px solid #888; border-radius: 0; background: #111; color: #fff; }
+button, input, select { padding: 5px 8px; border: 0; border-radius: 0; background: #202020; color: #fff; }
 button:hover, button[aria-pressed="true"], button[aria-current="true"] { background: #fff; color: #000; }
 :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 [hidden] { display: none !important; }
 .skip-link { position: absolute; top: -100px; left: 8px; z-index: 10; background: #fff; color: #000; padding: 6px; }
 .skip-link:focus { top: 8px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.site-header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #777; }
+.site-header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 12px 16px; }
 .wordmark { font-weight: bold; text-decoration: none; }
 .site-header nav { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .site-header nav [aria-current="page"] { font-weight: bold; }
 main { max-width: 1400px; margin: auto; padding: 0 16px; }
-footer { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; border-top: 1px solid #777; }
+footer { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; }
 footer p { margin: 0; }
 h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .eyebrow { color: #aaa; font-size: 11px; margin: 0 0 4px; }
@@ -27,23 +27,23 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .archive-pages { padding: 12px 0 32px; }
 .archive-pages h2 { margin: 0; }
 .page-grid { display: grid; gap: 0; }
-.page-card { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid #555; }
+.page-card { display: flex; align-items: baseline; gap: 12px; padding: 6px 0; }
 .page-card h3, .page-card p { display: inline; margin: 0 8px 0 0; }
 .page-card-copy { display: block; }
 .page-number, .page-card b { color: #aaa; }
 .event-summary { display: flex; gap: 24px; margin: 12px 0; }
 .event-summary dt, .event-summary dd { display: inline; margin: 0 5px 0 0; }
-.event-controls, .song-controls, .media-controls { padding: 12px; border: 1px solid #666; margin: 12px 0; }
+.event-controls, .song-controls, .media-controls { padding: 12px; background: #111; margin: 12px 0; }
 .filter-toolbar { display: flex; justify-content: space-between; gap: 12px; }
 .filter-toolbar h2, .song-controls h2 { margin: 0; }
 .filter-status, .song-controls-copy p { margin: 4px 0; }
 .filter-launch { display: flex; gap: 12px; margin-top: 8px; text-align: left; }
-.event-filter-dialog { width: min(720px, 95vw); max-height: 90vh; padding: 16px; border: 1px solid #aaa; background: #000; color: #fff; }
+.event-filter-dialog { width: min(720px, 95vw); max-height: 90vh; padding: 16px; border: 0; background: #111; color: #fff; }
 .event-filter-dialog::backdrop { background: rgba(0,0,0,.8); }
 .filter-dialog-head { display: flex; justify-content: space-between; gap: 16px; }
 .filter-dialog-head h2 { margin: 0; }
 .filter-dialog-close { align-self: start; }
-.filter-logic-group, .filter-category { margin: 12px 0; padding: 8px; border: 1px solid #555; }
+.filter-logic-group, .filter-category { margin: 12px 0; padding: 8px 0; }
 .filter-logic-group h3, .filter-category h3, .filter-category header p { display: inline; margin: 0 8px 0 0; }
 .filter-logic-group p, .filter-logic-group span { margin: 0; }
 .event-filters { display: grid; gap: 3px; margin-top: 8px; }
@@ -62,18 +62,23 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .event-month > header, .song-artist > header { display: flex; align-items: baseline; gap: 10px; }
 .event-month > header p, .event-month > header h3, .song-artist > header h3 { margin: 0; }
 .event-records, .song-cards, #media-list { margin-top: 8px; }
-.event-card, .song-card, .media-card { padding: 8px 0; border-bottom: 1px solid #444; content-visibility: auto; contain-intrinsic-size: auto 80px; }
-.event-card { display: grid; grid-template-columns: 75px minmax(0, 1fr); gap: 12px; }
-.event-card--one-man { outline: 1px solid #a44; outline-offset: -1px; padding-left: 4px; }
-.event-card time span, .event-card time strong, .event-card time small { display: block; font-size: 12px; }
-.event-card-summary { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+.event-card, .song-card, .media-card { padding: 5px 0; content-visibility: auto; contain-intrinsic-size: auto 45px; }
+.event-card { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.event-card--one-man .event-card-summary h3 { color: #ffb4b4; }
+.event-card time { display: flex; gap: 3px; white-space: nowrap; color: #bbb; }
+.event-card time span, .event-card time strong, .event-card time small { font-size: 12px; }
+.event-main { display: flex; flex: 1 1 250px; flex-wrap: wrap; gap: 3px 14px; align-items: baseline; min-width: 0; }
+.event-card-summary { display: contents; }
+.event-card-summary > div { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; min-width: 0; }
 .event-main h3, .event-venue, .media-card-main h3, .media-card-main p { margin: 0; }
 .event-performers { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.event-performers li { border: 1px solid #666; padding: 1px 4px; font-size: 11px; }
-.event-topics p { margin: 6px 0 0; color: #aaa; font-size: 11px; }
-.event-topics ul { margin: 0; padding-left: 12px; list-style: none; }
+.event-performers li { color: #ccc; font-size: 11px; }
+.event-topics { display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: baseline; }
+.event-topics p { margin: 0; color: #aaa; font-size: 11px; }
+.event-topics ul { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; padding: 0; list-style: none; }
 .event-purchase-benefits ul { margin: 0; padding-left: 16px; }
-.event-details, .song-credits { margin-top: 5px; }
+.event-details, .song-credits { margin: 0; }
+.event-details[open], .song-credits[open] { flex-basis: 100%; }
 .event-detail-content--with-setlist { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .event-details-grid div { margin: 6px 0; }
 .event-details-grid dt, .song-meta dt, .song-credits dt { color: #bbb; font-size: 11px; }
@@ -87,15 +92,19 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .song-filter-fields { display: flex; flex-wrap: wrap; gap: 10px; }
 .song-filter-fields label { display: grid; gap: 4px; }
 .song-search-scope { padding: 0; border: 0; }
-.song-card-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; }
+.song-card { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 14px; }
+.song-card-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 14px; }
 .song-card-main h3, .song-date, .song-meta { margin: 0; }
 .song-meta { display: flex; flex-wrap: wrap; gap: 12px; }
+.song-meta dt, .song-meta dd { display: inline; }
+.song-meta dt { margin-right: 4px; }
 .song-credits dl { margin: 8px 0; }
 .song-credits dl div { display: flex; gap: 12px; }
-.song-event-link { display: inline-block; margin-top: 5px; }
+.song-event-link { display: inline-block; }
 .media-controls { display: flex; flex-wrap: wrap; gap: 16px; }
 .media-controls label { display: grid; gap: 4px; }
-.media-card { display: grid; grid-template-columns: 110px minmax(0,1fr) auto auto; gap: 12px; align-items: start; }
+.media-card { display: flex; flex-wrap: wrap; gap: 3px 14px; align-items: baseline; }
+.media-card-main { display: flex; flex-wrap: wrap; gap: 3px 12px; align-items: baseline; min-width: 0; }
 .media-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .statistics-note { margin: 16px 0 8px; }
 .statistics-chart-scroll { position: relative; overflow-x: auto; }
@@ -106,8 +115,8 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .statistics-series-line { fill: none; stroke: var(--series); stroke-width: 2; pointer-events: none; }
 .statistics-series-hit { fill: none; stroke: transparent; stroke-width: 12; }
 .statistics-series circle { fill: var(--series); }
-.statistics-tooltip { position: absolute; z-index: 2; width: max-content; padding: 5px; border: 1px solid #888; background: #111; color: #fff; pointer-events: none; white-space: pre; }
-.statistics-filters { display: grid; gap: 12px; margin-top: 16px; padding: 12px; border: 1px solid #666; }
+.statistics-tooltip { position: absolute; z-index: 2; width: max-content; padding: 5px; background: #222; color: #fff; pointer-events: none; white-space: pre; }
+.statistics-filters { display: grid; gap: 12px; margin-top: 16px; padding: 12px; background: #111; }
 .statistics-filter-heading { display: flex; justify-content: space-between; }
 .statistics-filter-group h3 { margin: 0 0 5px; }
 .statistics-form-select { max-width: 100%; }
@@ -117,13 +126,12 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .statistics-artist-table h4 { margin: 10px 0; }
 .statistics-table-scroll { max-width: 100%; overflow: auto; }
 .statistics-table-scroll table { border-collapse: collapse; }
-.statistics-table-scroll th, .statistics-table-scroll td { padding: 5px 8px; border: 1px solid #777; text-align: left; white-space: nowrap; }
+.statistics-table-scroll th, .statistics-table-scroll td { padding: 3px 12px 3px 0; text-align: left; white-space: nowrap; }
 @media (max-width: 640px) {
   .site-header { gap: 8px; }
-  .event-card { grid-template-columns: 55px minmax(0,1fr); gap: 6px; }
-  .event-card-summary, .song-card-main { display: block; }
-  .event-performers { margin-top: 4px; }
+  .event-card { gap: 3px 8px; }
+  .event-main { flex-basis: 220px; }
   .event-detail-content--with-setlist, .statistics-table-groups--with-ray { grid-template-columns: 1fr; }
-  .media-card { grid-template-columns: 1fr; gap: 3px; }
+  .media-card { gap: 3px 8px; }
   .media-controls { display: grid; }
 }
