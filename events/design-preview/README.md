@@ -4,6 +4,8 @@
 
 ## 確認方法
 
+`index.html`はCSS・JavaScriptを内包した単一ファイル。これだけを保存してブラウザで開ける。CSS/JSの修正後はHTML内の埋め込みも更新する。
+
 `index.html`をブラウザで開く。サーバー利用時は`/events/design-preview/`。
 
 - A：罫線中心、B：カード形式を上部で切り替える。

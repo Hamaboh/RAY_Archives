@@ -31,7 +31,8 @@ function setLayout(layout) {
   document.querySelectorAll('[data-layout-choice]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.layoutChoice===layout)));
   const url=new URL(location.href);
   url.searchParams.set('layout',layout);
-  history.replaceState(null,'',url);
+  // Local files and embedded previews may disallow History API updates.
+  try { history.replaceState(null,'',url); } catch { /* The layout still switches. */ }
   document.querySelectorAll('[data-collection]').forEach(a=>{
     const target=new URL(a.href);target.searchParams.set('layout',layout);a.href=target.href;
   });
