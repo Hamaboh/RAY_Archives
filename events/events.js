@@ -213,7 +213,7 @@ function eventMatchesFilters(event) {
     return [valueLogic[key] === 'and' ? [...selected].every((value) => eventValues.includes(value)) : eventValues.some((value) => selected.has(value))];
   }).concat(flagFilters.flatMap(({ key, matches }) => {
     const selection = filterState[key];
-    return selection === 'all' ? [] : [selection === 'true' ? matches(event) : !matches(event)];
+    return selection === 'all' ? [] : [event.classificationKnown === false ? false : selection === 'true' ? matches(event) : !matches(event)];
   }));
   return !conditions.length || (filterLogic === 'and' ? conditions.every(Boolean) : conditions.some(Boolean));
 }

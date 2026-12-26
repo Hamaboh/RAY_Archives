@@ -33,7 +33,11 @@ function recordMarkup(record) {
   const media = [...new Set(links.map(({ medium }) => medium))].join(' / ') || mediaLabel(record.medium);
   const dateTime = record.date || '';
   const link = links.length ? `<div class="media-links">${links.map(({ medium, url }) => `<a class="media-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(medium)} <span aria-hidden="true">→</span></a>`).join('')}</div>` : '';
-  return `<article class="media-card"><time datetime="${escapeHtml(dateTime)}">${escapeHtml(record.dateLabel || '日付未登録')}</time><div class="media-card-main"><p>${escapeHtml(media)}</p><h3>${escapeHtml(record.title || 'タイトル未登録')}</h3></div>${link}${artistMarkup(record.artists || [])}</article>`;
+  const account = normalise(record.fields?.['アカウント名']);
+  const eventDate = normalise(record.fields?.['開演日時']);
+  const eventLink = /^\d{4}-\d{2}-\d{2}/.test(eventDate) ? `<p><a href="../events/?datetime=${encodeURIComponent(eventDate)}">関連イベントを見る</a></p>` : '';
+  const accountMarkup = account ? `<p class="media-account">${escapeHtml(account)}</p>` : '';
+  return `<article class="media-card"><time datetime="${escapeHtml(dateTime)}">${escapeHtml(record.dateLabel || '日付未登録')}</time><div class="media-card-main"><p>${escapeHtml(media)}</p><h3>${escapeHtml(record.title || 'タイトル未登録')}</h3>${accountMarkup}${eventLink}</div>${link}${artistMarkup(record.artists || [])}</article>`;
 }
 
 function orderByDate(first, second) {

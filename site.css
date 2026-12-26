@@ -136,3 +136,25 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
   .media-card { grid-template-columns: 1fr; gap: 3px; }
   .media-controls { display: grid; }
 }
+
+/* Archive directory */
+.account-directory { padding: 0 0 32px; }
+.account-directory h3, .directory-section h2 { margin: 18px 0 6px; }
+.account-links, .section-index { display: flex; flex-wrap: wrap; gap: 5px 14px; }
+.account-links a { white-space: nowrap; }
+.section-index { margin: 8px 0 24px; }
+.directory-search { margin: 12px 0 20px; }
+.directory-search label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.directory-search input { width: min(30em, 100%); }
+.directory-search p { color: #bbb; }
+.directory-record { padding: 12px 0; content-visibility: auto; contain-intrinsic-size: auto 100px; }
+.directory-record h3, .directory-record p { margin: 0 0 4px; }
+.directory-record h3 { font-size: 16px; }
+.directory-record time, .directory-secondary { color: #bbb; }
+.directory-fields { display: grid; gap: 4px; margin: 8px 0; }
+.directory-fields div { display: flex; gap: 12px; flex-wrap: wrap; }
+.directory-fields dt { color: #aaa; min-width: 6em; }
+.directory-fields dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.directory-record details { margin-top: 5px; }
+.directory-record summary { color: #ccc; }
+@media (max-width: 640px) { .site-header nav { gap: 6px 12px; } .directory-fields div { display: block; } }
