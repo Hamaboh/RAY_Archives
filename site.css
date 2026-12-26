@@ -158,3 +158,95 @@ h1 { font-size: 24px; } h2 { font-size: 19px; } h3 { font-size: 15px; }
 .directory-record details { margin-top: 5px; }
 .directory-record summary { color: #ccc; }
 @media (max-width: 640px) { .site-header nav { gap: 6px 12px; } .directory-fields div { display: block; } }
+
+/* Lightweight visual system: typography and spacing, without external assets. */
+:root { --surface: #101010; --muted: #bdbdbd; --quiet-line: #292929; }
+body { line-height: 1.65; }
+a, a:visited, a:hover, a:focus { text-decoration: none; }
+a:hover { color: #c8c8c8; }
+.site-header { gap: 12px 32px; padding: 18px max(24px, calc((100vw - 1352px) / 2)); border-color: var(--quiet-line); }
+.wordmark { flex: 0 0 auto; font-size: 13px; letter-spacing: .13em; white-space: nowrap; }
+.wordmark span { color: #aaa; font-weight: 400; }
+.site-header nav { align-items: center; gap: 6px 22px; }
+.site-header nav a { color: #bdbdbd; font-size: 12px; white-space: nowrap; }
+.site-header nav a:hover, .site-header nav a[aria-current="page"] { color: #fff; }
+.site-header nav [aria-current="page"] { font-weight: 700; }
+main { max-width: 1352px; padding: 0 24px; }
+footer { gap: 10px 24px; padding: 24px max(24px, calc((100vw - 1352px) / 2)); border-color: var(--quiet-line); color: #aaa; font-size: 12px; }
+footer a { color: #ccc; }
+h1, h2, h3 { line-height: 1.4; }
+h1 { font-size: 26px; letter-spacing: .02em; }
+h2 { font-size: 19px; }
+.eyebrow { color: #999; font-size: 10px; font-weight: 700; letter-spacing: .14em; }
+.home-hero, .page-hero { padding: 42px 0 22px; }
+.home-hero h1 { font-size: 29px; letter-spacing: .025em; }
+.home-hero > p:not(.eyebrow), .hero-copy > p, .page-hero > p { max-width: 76ch; color: #ccc; }
+.primary-link { margin-top: 12px; padding: 8px 14px; background: #efefef; color: #000; font-size: 12px; font-weight: 700; }
+.primary-link:visited { color: #000; }
+.primary-link:hover { background: #ccc; color: #000; }
+.archive-pages { padding: 24px 0 36px; }
+.archive-pages > header { margin-bottom: 14px; }
+.page-card { align-items: center; gap: 20px; padding: 16px 8px; border-color: var(--quiet-line); }
+.page-card:first-child { border-top: 1px solid var(--quiet-line); }
+.page-card:hover { background: var(--surface); color: #fff; }
+.page-card > div { flex: 1; min-width: 0; }
+.page-card h3 { font-size: 15px; }
+.page-card-copy { margin-top: 2px; color: #aaa; font-size: 12px; }
+.page-number { align-self: flex-start; min-width: 24px; color: #888; font-size: 11px; letter-spacing: .08em; }
+.page-card b { color: #aaa; font-size: 16px; font-weight: 400; }
+.account-directory { padding: 8px 0 48px; }
+.account-directory > h2 { margin-bottom: 22px; }
+.account-directory h3 { margin-top: 20px; font-size: 13px; }
+.account-links { gap: 7px 16px; }
+.account-links a, .section-index a { color: #c5c5c5; font-size: 12px; }
+.account-links a:hover, .section-index a:hover { color: #fff; }
+button, input, select { border-color: #555; background: #121212; }
+button { padding: 6px 11px; }
+button:hover, button[aria-pressed="true"], button[aria-current="true"] { background: #eee; color: #000; }
+.event-summary { gap: 28px; margin: 18px 0 4px; }
+.event-summary dt { color: #999; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+.event-summary dd { font-size: 14px; font-weight: 700; }
+.event-controls, .song-controls, .media-controls, .statistics-filters { margin: 16px 0; padding: 18px; border-color: #292929; background: #0c0c0c; }
+.filter-status, .song-controls-copy p, .results-header > p:not(.eyebrow) { color: #bdbdbd; }
+.filter-launch { gap: 16px; align-items: center; margin-top: 12px; }
+.filter-launch b { color: inherit; font-size: 11px; font-weight: 400; }
+.filter-launch i { font-style: normal; }
+.event-filter-dialog { padding: 22px; border-color: #454545; background: #0c0c0c; }
+.filter-logic-group, .filter-category { border: 0; padding: 8px 0; }
+.event-filter summary, .event-flag { padding: 8px 10px; background: #161616; }
+.event-years { padding: 18px 0; }
+.year-nav, .statistics-filter-tabs { gap: 6px; }
+.year-nav button, .statistics-filter-tabs button { border-color: #383838; font-size: 12px; }
+.results-header { margin-bottom: 16px; }
+.event-month, .song-artist { margin-top: 30px; }
+.event-month > header h3, .song-artist > header h3 { font-size: 18px; letter-spacing: .02em; }
+.event-month > header span { color: #aaa; }
+.event-card, .song-card, .media-card { border-color: #242424; }
+.event-summary-row { padding: 10px 0; }
+.event-summary-row:hover, .song-card:hover, .media-card:hover { background: #0c0c0c; }
+.event-card time, .song-date, .media-card time { color: #c2c2c2; font-variant-numeric: tabular-nums; }
+.event-performers li { border-color: #4b4b4b; padding: 1px 7px; color: #ddd; }
+.event-details-grid div:not(:last-child), .setlist-tracks li:not(:last-child) { border-color: rgba(255,255,255,.1); }
+.song-card, .media-card { padding: 12px 0; }
+.song-event-link, .media-link { color: #ccc; font-size: 12px; }
+.song-event-link:hover, .media-link:hover { color: #fff; }
+.directory-search { padding: 16px; background: #0c0c0c; }
+.directory-search p { margin-bottom: 0; font-size: 12px; }
+.directory-record { padding: 14px 0; }
+.directory-record h3 { font-size: 15px; }
+.directory-record summary { display: inline-block; margin-top: 4px; padding: 3px 9px; background: #171717; font-size: 12px; }
+.directory-record summary:hover { background: #252525; }
+.directory-fields { margin: 12px 0; }
+.statistics-tooltip { border-color: #555; background: #161616; border-radius: 3px; }
+@media (max-width: 640px) {
+  .site-header { padding: 16px; gap: 12px; }
+  .site-header nav { gap: 7px 14px; }
+  .site-header nav a { font-size: 11px; }
+  main { padding: 0 16px; }
+  footer { padding: 22px 16px; }
+  .home-hero, .page-hero { padding: 30px 0 18px; }
+  .home-hero h1 { font-size: 26px; }
+  .event-controls, .song-controls, .media-controls, .statistics-filters { padding: 14px; }
+  .page-card { gap: 12px; padding: 14px 4px; }
+  .event-summary-row { gap: 3px; }
+}
