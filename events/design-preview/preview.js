@@ -1,7 +1,7 @@
 'use strict';
 const members = ["内山結愛","甲斐莉乃","白川さやか","月日","琴山しずく","愛海","月海まお","紬実詩","春音友希"];
 const lineups = [{"start":"2019-05-01","end":"2021-02-23","members":"内山結愛, 甲斐莉乃, 白川さやか, 月日"},{"start":"2021-02-23","end":"2021-07-03","members":"内山結愛, 甲斐莉乃, 月日"},{"start":"2021-07-03","end":"2022-07-23","members":"内山結愛, 甲斐莉乃, 琴山しずく, 月日"},{"start":"2022-07-24","end":"2022-09-18","members":"内山結愛, 琴山しずく"},{"start":"2022-09-19","end":"2025-05-04","members":"愛海, 内山結愛, 琴山しずく, 月海まお, 紬実詩"},{"start":"2025-05-05","end":"2025-12-29","members":"内山結愛, 琴山しずく, 月海まお, 紬実詩"},{"start":"2025-12-30","end":"2026-09-23","members":"内山結愛, 琴山しずく, 月海まお, 紬実詩, 春音友希"},{"start":"2026-09-24","end":"","members":"内山結愛, 月海まお, 紬実詩, 春音友希"}];
-const categories = ["すべての主催イベント","RAY単独大塚主催イベント","単独出演イベント","ワンマンライブ","2マンライブ","3マンライブ","生誕イベント","特殊セットでの出演イベント","リリースイベント","オフ会イベント","配信イベント","トークイベント","遠征イベント","延期／中止／出演キャンセルのイベント"];
+const categories = ["すべての主催イベント","RAY大塚主催イベント","単独出演イベント","ワンマンライブ","2マンライブ","3マンライブ","生誕イベント","特殊セットでの出演イベント","リリースイベント","オフ会イベント","配信イベント","トークイベント","遠征イベント","延期／中止／出演キャンセルのイベント"];
 const series = ["PREDAWN","Total Feedback","RAYの夏祭り","エクストロメ","ギュウ農フェス","Hearts+ presents「YOIMACHI」シリーズ","SOVA presents「Owl Nest」","内山結愛のB2BtoU","RAY presents「Neighbor?」","RAY/代代代/クロスノエシス 3WAY SPLIT『ATMOSPHERE』ALMOST TRANSPARENT","イケシブ×RAY企画","RAY presents「Relationship」","内山結愛 presents「tie in reaction」","RAY presents「Destroy the Wall」","RAY presents「RAY ◯◯ vs RAY ◯◯」","RAY × situasion presents「Past + New = Now」","RAY ASIA TOUR 2024","RAY×BELLRING少女ハート SPLIT TOUR NO MY WAY","琴山しずく presents「コットパーティー」","その他重要イベント"];
 
 const destinations = new Map([
