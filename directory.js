@@ -4,7 +4,7 @@ const text = value => String(value ?? '').trim();
 const display = value => escapeHtml(text(value).replace(/^(\d+)\.0$/, '$1'));
 const valid = value => text(value) && text(value) !== '-';
 const json = async path => { const response = await fetch(path, {cache:'no-cache'}); if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); };
-const link = (url, label) => { const href = safeUrl(text(url)); return href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)} ↗</a>` : ''; };
+const link = (url, label, showArrow = true) => { const href = safeUrl(text(url)); return href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}${showArrow ? ' ↗' : ''}</a>` : ''; };
 function valueMarkup(key, value) {
  const valueText = text(value);
  if (/URL|AppleMusic|Spotify|OTOTOY/i.test(key)) {
@@ -17,14 +17,14 @@ function detailFields(record, omitted=[]) {
  const entries = Object.entries(record).filter(([key,value]) => key && !omitted.includes(key) && valid(value));
  return entries.length ? `<dl class="directory-fields">${entries.map(([key,value]) => `<div><dt>${escapeHtml(key)}</dt><dd>${valueMarkup(key,value)}</dd></div>`).join('')}</dl>` : '';
 }
-function accountGroups(accounts) {
+function accountGroups(accounts, showArrow = true) {
  const groups = new Map();
- for (const row of accounts) { const name=text(row['名前']), anchor=link(row['URL'], text(row['媒体']) || 'リンク'); if (!name || !anchor) continue; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(anchor); }
+ for (const row of accounts) { const name=text(row['名前']), anchor=link(row['URL'], text(row['媒体']) || 'リンク', showArrow); if (!name || !anchor) continue; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(anchor); }
  return [...groups].map(([name,links]) => `<section><h3>${escapeHtml(name)}</h3><div class="account-links">${links.join('')}</div></section>`).join('');
 }
 async function renderAccounts() {
  const target=document.querySelector('#account-list'); if (!target) return;
- try { const data=await json('data/accounts.json'); target.innerHTML=accountGroups(data.records) || '<p>アカウント情報はありません。</p>'; }
+ try { const data=await json('data/accounts.json'); target.innerHTML=accountGroups(data.records, false) || '<p>アカウント情報はありません。</p>'; }
  catch(error) { console.error(error); target.textContent='アカウント情報を読み込めませんでした。'; }
 }
 async function renderProfile() {

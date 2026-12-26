@@ -250,3 +250,10 @@ button:hover, button[aria-pressed="true"], button[aria-current="true"] { backgro
   .page-card { gap: 12px; padding: 14px 4px; }
   .event-summary-row { gap: 3px; }
 }
+
+/* Top page account links */
+.account-directory .account-links { gap: 8px; }
+.account-directory .account-links a { display: inline-flex; align-items: center; min-height: 34px; padding: 5px 13px; border: 1px solid #3b3b3b; border-radius: 4px; background: #101010; color: #e3e3e3; line-height: 1.4; white-space: normal; }
+.account-directory .account-links a:hover { border-color: #aaa; background: #222; color: #fff; }
+.account-directory section + section { margin-top: 22px; }
+.account-directory h3 { margin: 0 0 9px; }
