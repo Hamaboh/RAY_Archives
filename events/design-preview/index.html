@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>イベント出演情報 — RAY_Archives デザイン比較</title>
+  <link rel="stylesheet" href="preview.css">
+  <script src="preview.js" defer></script>
+</head>
+<body data-layout="lines">
+  <a class="skip" href="#main">本文へ移動</a>
+  <div class="review-bar" aria-label="デザインの比較">
+    <span>デザイン比較</span>
+    <div role="group" aria-label="リンクの見せ方">
+      <button type="button" data-layout-choice="lines" aria-pressed="true">A｜罫線中心</button>
+      <button type="button" data-layout-choice="cards" aria-pressed="false">B｜カード形式</button>
+    </div>
+  </div>
+  <header class="site-header">
+    <a class="wordmark" href="../../" aria-label="RAY Archives トップ">RAY<span>ARCHIVES</span></a>
+    <span class="header-label">活動の記録を、いつでも。</span>
+    <a class="header-current" href="./" aria-current="page">イベント出演情報</a>
+  </header>
+  <main id="main">
+    <div class="breadcrumb"><a href="../../">トップ</a><span aria-hidden="true">／</span><span>イベント出演情報</span></div>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">EVENT ARCHIVE</p>
+      <h1 id="page-title">イベント出演情報<span class="title-dot" aria-hidden="true">.</span></h1>
+      <p class="intro-copy">ひとつひとつのステージから、<br class="mobile-break">RAYの歩みをたどる。</p>
+      <p class="intro-description">出演者、体制、カテゴリー、企画から、<br class="mobile-break">読みたい記録を選べます。</p>
+    </section>
+    <a class="all-events" href="?view=all" data-collection="all">
+      <div><span class="eyebrow">ALL EVENTS</span><h2>すべての出演イベント</h2><p>RAYと各メンバーの出演記録を、古い公演から。</p></div><span class="large-arrow" aria-hidden="true">↗</span>
+    </a>
+    <nav class="section-nav" aria-label="このページの目次">
+      <span class="nav-caption">このページで探す</span>
+      <a href="#artists">アーティスト別<span aria-hidden="true">↓</span></a>
+      <a href="#lineups">体制別<span aria-hidden="true">↓</span></a>
+      <a href="#categories">カテゴリー別<span aria-hidden="true">↓</span></a>
+      <a href="#series">企画別<span aria-hidden="true">↓</span></a>
+    </nav>
+    <section class="archive-section" id="artists" aria-labelledby="artists-heading">
+      <header class="section-heading"><span class="section-number" aria-hidden="true">01</span><div><p class="eyebrow">ARTIST</p><h2 id="artists-heading">アーティスト別に見る</h2></div></header>
+      <div class="surface">
+        <div class="subsection"><h3>RAYの出演情報</h3><a class="ray-all directory-link" href="?view=ray" data-collection="ray"><span>RAYのすべての出演イベント</span><span class="arrow" aria-hidden="true">↗</span></a><div class="year-grid" id="years"></div></div>
+        <div class="subsection"><h3>各メンバーの出演情報</h3><p class="section-note">加入前・卒業後を含む、個人・別名義での出演記録。</p><div class="link-grid members" id="members"></div></div>
+      </div>
+    </section>
+    <section class="archive-section" id="lineups" aria-labelledby="lineups-heading">
+      <header class="section-heading"><span class="section-number" aria-hidden="true">02</span><div><p class="eyebrow">LINEUP</p><h2 id="lineups-heading">RAYの出演情報を<br class="mobile-break">体制別に見る</h2></div></header>
+      <p class="section-description">それぞれのメンバー構成で歩んだ、RAYの出演記録。</p>
+      <div class="surface lineup-list" id="lineup-links"></div>
+    </section>
+    <section class="archive-section" id="categories" aria-labelledby="categories-heading">
+      <header class="section-heading"><span class="section-number" aria-hidden="true">03</span><div><p class="eyebrow">CATEGORY</p><h2 id="categories-heading">カテゴリー別に見る</h2></div></header>
+      <div class="surface link-grid" id="category-links"></div>
+    </section>
+    <section class="archive-section" id="series" aria-labelledby="series-heading">
+      <header class="section-heading"><span class="section-number" aria-hidden="true">04</span><div><p class="eyebrow">SERIES &amp; PROJECT</p><h2 id="series-heading">企画別に見る</h2></div></header>
+      <div class="surface link-grid series-grid" id="series-links"></div>
+    </section>
+    <p class="archive-note">通常の一覧には、延期・中止・出演キャンセルのイベントを含みません。<br><a href="?view=status" data-collection="status">延期／中止／出演キャンセルのイベントを見る <span aria-hidden="true">↗</span></a></p>
+  </main>
+  <footer><div class="wordmark">RAY<span>ARCHIVES</span></div><p>RAYの歩みを記録する、非公式アーカイブ。</p><a href="#main">ページ上部へ ↑</a></footer>
+  <dialog id="destination" aria-labelledby="destination-title">
+    <div class="dialog-header"><span class="eyebrow">リンク先の確認</span><button type="button" id="close-destination" aria-label="閉じる">閉じる ×</button></div>
+    <h2 id="destination-title"></h2><p id="destination-description"></p>
+    <p class="preview-note">今回は案内ページのデザイン試作です。イベント一覧・詳細モーダルは、次の設計で接続します。</p>
+  </dialog>
+  <noscript><p class="noscript">一覧への入口を表示するにはJavaScriptを有効にしてください。</p></noscript>
+</body>
+</html>
