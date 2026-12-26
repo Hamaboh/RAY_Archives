@@ -22,7 +22,9 @@ body[data-layout=cards] .year-grid .directory-link,
 body[data-layout=cards] .series-grid .directory-link{min-height:40px;padding:7px 16px;justify-content:flex-start;font-size:13px}
 body[data-layout=cards] .lineup-link{min-height:66px;padding:10px 16px}
 body[data-layout=cards] .lineup-members{margin-top:4px;line-height:1.8;overflow-wrap:anywhere}
-.all-events{min-height:56px;padding:12px 24px;margin-bottom:0}
+.all-events{min-height:56px;padding:12px 24px;margin-bottom:0;border:1px solid #d5dddd;background:#fff;cursor:pointer;transition:background .15s,border-color .15s}
+.all-events:hover,.all-events:focus-visible{background:#edf2f2;border-color:#7c9398}
+.all-events:active{background:#e3ebec;border-color:#617b82}
 .all-events h2{font-size:20px}
 @media(max-width:520px){
  body[data-layout=cards] .directory-link,
