@@ -17,14 +17,26 @@ function detailFields(record, omitted=[]) {
  const entries = Object.entries(record).filter(([key,value]) => key && !omitted.includes(key) && valid(value));
  return entries.length ? `<dl class="directory-fields">${entries.map(([key,value]) => `<div><dt>${escapeHtml(key)}</dt><dd>${valueMarkup(key,value)}</dd></div>`).join('')}</dl>` : '';
 }
-function accountGroups(accounts, showArrow = true) {
+function accountGroups(accounts, showArrow = true, groupExternal = false) {
  const groups = new Map();
- for (const row of accounts) { const name=text(row['名前']), anchor=link(row['URL'], text(row['媒体']) || 'リンク', showArrow); if (!name || !anchor) continue; if (!groups.has(name)) groups.set(name, []); groups.get(name).push(anchor); }
+ const externalLinks = [];
+ for (const row of accounts) {
+  const name = text(row['名前']);
+  const medium = text(row['媒体']) || 'リンク';
+  const external = groupExternal && (name === 'Oaiko' || name === 'OTOTOY');
+  const label = external && name === 'Oaiko' && medium === 'note' ? 'Oaiko（note）' : medium;
+  const anchor = link(row['URL'], label, showArrow);
+  if (!name || !anchor) continue;
+  if (external) { externalLinks.push({ name, anchor }); continue; }
+  if (!groups.has(name)) groups.set(name, []);
+  groups.get(name).push(anchor);
+ }
+ if (externalLinks.length) groups.set('外部リンク', externalLinks.sort((a, b) => Number(a.name !== 'OTOTOY') - Number(b.name !== 'OTOTOY')).map(item => item.anchor));
  return [...groups].map(([name,links]) => `<section><h3>${escapeHtml(name)}</h3><div class="account-links">${links.join('')}</div></section>`).join('');
 }
 async function renderAccounts() {
  const target=document.querySelector('#account-list'); if (!target) return;
- try { const data=await json('data/accounts.json'); target.innerHTML=accountGroups(data.records, false) || '<p>アカウント情報はありません。</p>'; }
+ try { const data=await json('data/accounts.json'); target.innerHTML=accountGroups(data.records, false, true) || '<p>アカウント情報はありません。</p>'; }
  catch(error) { console.error(error); target.textContent='アカウント情報を読み込めませんでした。'; }
 }
 async function renderProfile() {
