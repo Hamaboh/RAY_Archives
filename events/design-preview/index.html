@@ -53,7 +53,7 @@ body[data-layout=cards] .lineup-members{margin-top:4px;line-height:1.8;overflow-
       <p class="intro-copy">ひとつひとつのステージから、<br class="mobile-break">RAYの歩みをたどる。</p>
       <p class="intro-description">出演者、体制、カテゴリー、企画から、<br class="mobile-break">読みたい記録を選べます。</p>
     </section>
-    <a class="all-events" href="?view=all" data-collection="all">
+    <a class="all-events" href="modal-preview.html" data-collection="all">
       <h2>すべての出演イベント</h2>
     </a>
     <section class="archive-section" id="artists" aria-labelledby="artists-heading">
@@ -131,6 +131,7 @@ function showDestination(key,trigger) {
 document.addEventListener('click',event=>{
   const trigger=event.target.closest('a[data-collection]');
   if(!trigger || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+  if(trigger.dataset.collection==='all')return;
   event.preventDefault();showDestination(trigger.dataset.collection,trigger);
 });
 document.querySelector('#close-destination').addEventListener('click',()=>dialog.close());

@@ -44,6 +44,7 @@ function showDestination(key,trigger) {
 document.addEventListener('click',event=>{
   const trigger=event.target.closest('a[data-collection]');
   if(!trigger || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
+  if(trigger.dataset.collection==='all')return;
   event.preventDefault();showDestination(trigger.dataset.collection,trigger);
 });
 document.querySelector('#close-destination').addEventListener('click',()=>dialog.close());
