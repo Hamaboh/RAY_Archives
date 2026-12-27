@@ -19,7 +19,7 @@ function attachRecordDetails(rows,build){
 const artistNames=['RAY','内山結愛','甲斐莉乃','白川さやか','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希'];
 function groupedRecords(rows,artistIndex,nameIndex){
  const groups=new Map();
- rows.forEach((row,i)=>{if(!String(row[nameIndex]??'').trim())return;const artist=namesText(row[artistIndex]).trim();const key=artist&&artist!=='-'?artist:'出演者未登録';if(!groups.has(key))groups.set(key,[]);groups.get(key).push({row,i})});
+ rows.forEach((row,i)=>{if(!String(row[nameIndex]??'').trim())return;const artist=namesText(row[artistIndex]).trim();const key=present(artist);if(!groups.has(key))groups.set(key,[]);groups.get(key).push({row,i})});
  const rank=name=>artistNames.includes(name)?artistNames.indexOf(name):artistNames.length;
  const timeKey=s=>String(s??'').replace(/ (\d):/,' 0$1:');
  return [...groups].sort(([a],[b])=>rank(a)-rank(b)).map(([artist,records])=>[artist,records.sort((a,b)=>timeKey(a.row[0]).localeCompare(timeKey(b.row[0]))||a.i-b.i)]);

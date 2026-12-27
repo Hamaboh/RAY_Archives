@@ -1,11 +1,11 @@
 'use strict';
 const songRows=RAY_SONG_DATA;
 const groups=new Map();
-songRows.forEach((row,i)=>{const artist=row[2]||'未登録';if(!groups.has(artist))groups.set(artist,[]);groups.get(artist).push({row,i})});
+songRows.forEach((row,i)=>{const artist=present(row[2]);if(!groups.has(artist))groups.set(artist,[]);groups.get(artist).push({row,i})});
 const artists=['RAY','内山結愛','甲斐莉乃','白川さやか','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希'];
 const rank=name=>artists.includes(name)?artists.indexOf(name):artists.length;
 const sortDate=value=>String(value??'').replace(/ (\d):/,' 0$1:');
-document.querySelector('#song-list').innerHTML=[...groups.entries()].sort(([a],[b])=>rank(a)-rank(b)).map(([artist,songs])=>'<section class="content-section"><h2>'+esc(artist)+'</h2><div class="data-head" aria-hidden="true"><span>初披露日</span><span>楽曲名</span><span>作曲者</span></div><div class="list-rows">'+songs.sort((a,b)=>sortDate(a.row[0]).localeCompare(sortDate(b.row[0]))||a.i-b.i).map(({row,i})=>'<button class="data-row" type="button" data-song="'+i+'" aria-haspopup="dialog" aria-controls="song-dialog"><time>'+esc(dateText(row[0]))+'</time><span class="song-name">'+esc(row[1])+'</span><span class="composer"><span class="mobile-label">作曲者</span>'+esc(present(row[7]))+'</span></button>').join('')+'</div></section>').join('');
+document.querySelector('#song-list').innerHTML=[...groups.entries()].sort(([a],[b])=>rank(a)-rank(b)).map(([artist,songs])=>'<section class="content-section">'+(artist?'<h2>'+esc(artist)+'</h2>':'')+'<div class="data-head" aria-hidden="true"><span>初披露日</span><span>楽曲名</span><span>作曲者</span></div><div class="list-rows">'+songs.sort((a,b)=>sortDate(a.row[0]).localeCompare(sortDate(b.row[0]))||a.i-b.i).map(({row,i})=>'<button class="data-row" type="button" data-song="'+i+'" aria-haspopup="dialog" aria-controls="song-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+'</span>'+listField('作曲者',row[7],'composer')+'</button>').join('')+'</div></section>').join('');
 const dialog=document.querySelector('#song-dialog'),detail=document.querySelector('#song-detail');
 let opener=null,scrollState=null,startedOutside=false;
 function openSong(row,trigger){

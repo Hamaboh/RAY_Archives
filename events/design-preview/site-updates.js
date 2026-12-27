@@ -1,4 +1,6 @@
 'use strict';
-// 公開を開始した時点から、実際の更新情報を新しいもの順に登録する。
-// 形式：{ date: 'YYYY-MM-DD', title: '公開した変更内容' }
-const SITE_UPDATES = [];
+// 実際の公開変更を新しいもの順に登録する。
+const SITE_UPDATES = [
+ {date:'2026-12-27',title:'沿革の文章化、プロフィール・活動形態・イベント詳細の表示改善'},
+ {date:'2026-12-27',title:'RAY_Archivesを新デザインで公開'}
+];

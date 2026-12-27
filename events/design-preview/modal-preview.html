@@ -48,7 +48,7 @@ dialog{border:1px solid #d0dada;background:#fff;color:#202526;width:min(850px,ca
 'use strict';
 const eventParams=new URLSearchParams(location.search);
 const view=eventParams.get('view')||'all';
-const collection=view==='song'?{title:(eventParams.get('song')||'')+'の披露イベント',subtitle:[eventParams.get('artist'),eventParams.get('year'),eventParams.has('lineup')?'体制指定あり':'', '登録済みセットリストの曲名・出演名義が一致する公演'].filter(Boolean).join('｜'),empty:'一致する披露記録がありません。未登録や表記違いの可能性があります。',accept:e=>e.tracks.some(t=>statMatches(e,t,eventParams.get('artist')||'',eventParams.get('song')||'',eventParams.get('year')||'',eventParams.get('lineup')??''))}:view==='event'?{title:'イベント情報',accept:e=>e.id===eventParams.get('id')}:getCollection(view);
+const collection=view==='song'?{title:(eventParams.get('song')||'')+'の披露イベント',subtitle:[eventParams.get('artist'),eventParams.get('year'),eventParams.has('lineup')?'体制指定あり':'', '登録済みセットリストの曲名・出演名義が一致する公演'].filter(Boolean).join('｜'),empty:'一致する披露記録がありません。記録の有無や表記をご確認ください。',accept:e=>e.tracks.some(t=>statMatches(e,t,eventParams.get('artist')||'',eventParams.get('song')||'',eventParams.get('year')||'',eventParams.get('lineup')??''))}:view==='event'?{title:'イベント情報',accept:e=>e.id===eventParams.get('id')}:getCollection(view);
 const dateKey=value=>value.replace(/ (\d):/,' 0$1:');
 const events=collection?RAY_EVENT_DATA.filter(collection.accept).sort((a,b)=>dateKey(a.date).localeCompare(dateKey(b.date))||a.id.localeCompare(b.id)):[];
 const eventsById=new Map(events.map(e=>[e.id,e]));
@@ -65,7 +65,9 @@ const content=document.querySelector('#modal-content');
 const scrollArea=document.querySelector('#modal-scroll');
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normaliseNames=value=>String(value??'').replace(/,\s*/g,'｜');
-function info(label,value){return '<dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value||'未登録')+'</dd>';}
+const hasValue=value=>!/^(?:未登録|[-－—–])?$/.test(String(value??'').trim());
+function info(label,value){return hasValue(value)?'<dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value)+'</dd>':'';}
+function eventCell(cls,label,value){return '<span class="'+cls+(hasValue(value)?'':' missing-cell')+'">'+(hasValue(value)?'<span class="row-label">'+label+'</span>'+escapeHtml(value):'')+'</span>';}
 function dateLabel(value){return dateKey(value).slice(0,16);}
 function safeUrl(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}}
 function renderList(){
@@ -73,16 +75,16 @@ function renderList(){
  const months=new Map();
  events.forEach(event=>{const key=event.date.slice(0,7);if(!months.has(key))months.set(key,[]);months.get(key).push(event);});
  let lastYear='';
- const html=[...months].map(([month,rows])=>{const year=month.slice(0,4);const yearHeading=year===lastYear?'':'<h2 class="year-heading" id="event-year-'+year+'">'+year+'年</h2>';lastYear=year;return yearHeading+'<section class="month-block"><header class="month-heading"><h3>'+Number(month.slice(5))+'月</h3><span>'+rows.length+'公演</span></header><div class="list-labels" aria-hidden="true"><span>開演日時</span><span>公演名</span><span>会場</span><span>出演者</span></div><div class="event-rows">'+rows.map(event=>'<button class="event-row" type="button" data-event="'+event.id+'" aria-haspopup="dialog" aria-controls="event-dialog"><time datetime="'+dateKey(event.date).replaceAll('/','-').replace(' ','T')+'">'+dateLabel(event.date)+'</time><span class="event-title">'+escapeHtml(event.title)+(statusLabel(event)?'<span class="status-label">'+escapeHtml(statusLabel(event))+'</span>':'')+'</span><span class="event-venue"><span class="row-label">会場</span>'+escapeHtml(event.venue)+'</span><span class="event-artists"><span class="row-label">出演者</span>'+escapeHtml(normaliseNames(event.performers))+'</span></button>').join('')+'</div></section>';}).join('');
+ const html=[...months].map(([month,rows])=>{const year=month.slice(0,4);const yearHeading=year===lastYear?'':'<h2 class="year-heading" id="event-year-'+year+'">'+year+'年</h2>';lastYear=year;return yearHeading+'<section class="month-block"><header class="month-heading"><h3>'+Number(month.slice(5))+'月</h3><span>'+rows.length+'公演</span></header><div class="list-labels" aria-hidden="true"><span>開演日時</span><span>公演名</span><span>会場</span><span>出演者</span></div><div class="event-rows">'+rows.map(event=>'<button class="event-row" type="button" data-event="'+event.id+'" aria-haspopup="dialog" aria-controls="event-dialog"><time datetime="'+dateKey(event.date).replaceAll('/','-').replace(' ','T')+'">'+dateLabel(event.date)+'</time><span class="event-title">'+escapeHtml(event.title)+(statusLabel(event)?'<span class="status-label">'+escapeHtml(statusLabel(event))+'</span>':'')+'</span>'+eventCell('event-venue','会場',event.venue)+eventCell('event-artists','出演者',normaliseNames(event.performers))+'</button>').join('')+'</div></section>';}).join('');
  const years=[...new Set(events.map(event=>event.date.slice(0,4)))];
  const jump=years.length>2?'<nav class="year-jump" aria-label="年別目次">'+years.map(year=>'<a href="#event-year-'+year+'">'+year+'年</a>').join('')+'</nav>':'';
  document.querySelector('#sample-list').innerHTML=jump+html;
 }
 function setlistMarkup(tracks){
- const showArtists=tracks.some(track=>String(track.artist??'').trim()!=='RAY');
+ const showArtists=tracks.some(track=>hasValue(track.artist)&&String(track.artist).trim()!=='RAY');
  const groups=new Map();
  tracks.forEach(track=>{const key=JSON.stringify([track.type,track.form]);if(!groups.has(key))groups.set(key,{type:track.type,form:track.form,tracks:[]});groups.get(key).tracks.push(track);});
- return [...groups.values()].map(group=>'<section class="set-group">'+(group.type&&group.type!=='-'?'<h4>'+escapeHtml(group.type)+'</h4>':'')+'<ol class="track-list'+(showArtists?' has-artists':'')+'">'+group.tracks.map(track=>'<li><span class="track-number">'+escapeHtml(track.order)+'</span><span class="track-name">'+escapeHtml(track.song)+'</span>'+(showArtists?'<span class="track-artist">'+escapeHtml(normaliseNames(track.artist)||'未登録')+'</span>':'')+'</li>').join('')+'</ol></section>').join('')||'<p class="empty-value">セットリストは未登録です。</p>';
+ return [...groups.values()].map(group=>'<section class="set-group">'+(group.type&&group.type!=='-'?'<h4>'+escapeHtml(group.type)+'</h4>':'')+'<ol class="track-list'+(showArtists?' has-artists':'')+'">'+group.tracks.map(track=>'<li><span class="track-number">'+escapeHtml(track.order)+'</span><span class="track-name">'+escapeHtml(track.song)+'</span>'+(showArtists?'<span class="track-artist">'+escapeHtml(hasValue(track.artist)?normaliseNames(track.artist):'')+'</span>':'')+'</li>').join('')+'</ol></section>').join('');
 }
 let opener=null,backgroundState=null,pointerStartedOutside=false,openedEventId=null,historyNavigating=false;
 const shareResult=document.querySelector('#share-result');
@@ -96,7 +98,11 @@ function openEvent(event,trigger,updateUrl=true){
  opener=trigger;openedEventId=event.id;shareResult.hidden=true;shareResult.textContent='';
  if(updateUrl)setModalUrl(event.id);
  const url=safeUrl(event.url);
- content.innerHTML='<section class="event-summary"><h2 id="event-title">'+escapeHtml(event.title)+'</h2><dl class="information">'+info('開演日時',dateLabel(event.date))+ (statusLabel(event)?info('開催状況',statusLabel(event)):'')+info('会場',event.venue)+info('出演者',normaliseNames(event.performers))+info('衣装',event.outfit)+info('共演者',normaliseNames(event.guests))+'</dl></section><section class="event-setlist" aria-labelledby="setlist-title"><h3 class="section-title" id="setlist-title">セットリスト</h3>'+setlistMarkup(event.tracks)+'</section><section class="other-info" aria-labelledby="other-title"><h3 class="section-title" id="other-title">その他情報</h3><dl class="information">'+info('予約特典',event.benefit)+info('料金',event.price)+(url?'<dt>イベント情報</dt><dd><a href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">原資料を見る（別タブ）</a></dd>':info('イベント情報','未登録'))+'</dl></section>';
+ const tracks=event.tracks.filter(track=>hasValue(track.song));
+ const other=info('予約特典',event.benefit)+info('料金',event.price)+(url?'<dt>イベント情報</dt><dd><a href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">該当イベントの告知投稿へ移動する</a></dd>':'');
+ content.classList.toggle('no-setlist',!tracks.length);
+ content.innerHTML='<section class="event-summary"><h2 id="event-title">'+escapeHtml(event.title)+'</h2><dl class="information">'+info('開演日時',dateLabel(event.date))+info('開催状況',statusLabel(event))+info('会場',event.venue)+info('出演者',normaliseNames(event.performers))+info('衣装',event.outfit)+info('共演者',normaliseNames(event.guests))+'</dl></section>'+(tracks.length?'<section class="event-setlist" aria-labelledby="setlist-title"><h3 class="section-title" id="setlist-title">セットリスト</h3>'+setlistMarkup(tracks)+'</section>':'')+(other?'<section class="other-info" aria-labelledby="other-title"><h3 class="section-title" id="other-title">その他情報</h3><dl class="information">'+other+'</dl></section>':'' );
+
  backgroundState={scrollX:window.scrollX,scrollY:window.scrollY,bodyStyle:document.body.getAttribute('style'),rootBehavior:document.documentElement.style.scrollBehavior};
  const gutter=window.innerWidth-document.documentElement.clientWidth;
  const padding=parseFloat(getComputedStyle(document.body).paddingRight)||0;

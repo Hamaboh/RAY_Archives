@@ -6,7 +6,7 @@ function run(page,search=''){
  const html=fs.readFileSync(page,'utf8'),nodes={},windowEvents={};let entries=[{url:'https://example.test/'+page+search,state:null}],at=0;
  const location={get href(){return entries[at].url},get search(){return new URL(this.href).search}};
  const history={get state(){return entries[at].state},pushState(state,_,url){entries.splice(at+1);entries.push({url:String(url),state});at++},replaceState(state,_,url){entries[at]={url:String(url),state}},back(){if(at>0){at--;windowEvents.popstate?.()}},forward(){if(at+1<entries.length){at++;windowEvents.popstate?.()}}};
- function node(selector){return nodes[selector]??={innerHTML:'',textContent:'',hidden:false,open:false,style:{},events:{},classList:{add(){},remove(){}},addEventListener(type,cb){this.events[type]=cb},showModal(){this.open=true},close(){this.open=false;this.events.close?.()},focus(){},scrollIntoView(){},getAttribute(){return null},removeAttribute(){},setAttribute(){},append(){},select(){},getBoundingClientRect(){return {top:0,left:0,right:500,bottom:500}}};}
+ function node(selector){return nodes[selector]??={innerHTML:'',textContent:'',hidden:false,open:false,style:{},events:{},classList:{add(){},remove(){},toggle(){}},addEventListener(type,cb){this.events[type]=cb},showModal(){this.open=true},close(){this.open=false;this.events.close?.()},focus(){},scrollIntoView(){},getAttribute(){return null},removeAttribute(){},setAttribute(){},append(){},select(){},getBoundingClientRect(){return {top:0,left:0,right:500,bottom:500}}};}
  const document={querySelector:node,querySelectorAll:()=>[],body:node('body'),documentElement:node('html'),createElement:node};document.documentElement.clientWidth=980;
  const window={scrollX:0,scrollY:200,innerWidth:1000,scrollTo(x,y){this.scrollX=x;this.scrollY=y},addEventListener(type,cb){windowEvents[type]=cb}};
  const ctx=vm.createContext({document,window,history,location,URL,URLSearchParams,getComputedStyle:()=>({paddingRight:'0'}),navigator:{clipboard:{async writeText(v){ctx.copied=v}}}});
@@ -47,12 +47,22 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.ok(index.nodes['#series-links'].innerHTML.includes('GLOWING UP!!'));
  const shared=run('modal-preview.html','?view=event&id=E000368&event=E000368');assert.equal(shared.nodes['#event-dialog'].open,true);assert.ok(shared.nodes['#modal-content'].innerHTML.includes('白川さやか卒業公演'));await shared.nodes['#share-event'].events.click();assert.ok(shared.ctx.copied.includes('event=E000368'));shared.nodes['#close-modal'].events.click();assert.equal(shared.nodes['#event-dialog'].open,false);assert.ok(!new URL(shared.location.href).searchParams.has('event'));
  const listed=run('modal-preview.html','?view=year-2021');listed.eval("openEvent(eventsById.get('E000368'),document.querySelector('button[data-event=E000368]'))");assert.ok(listed.nodes['#event-dialog'].open);assert.equal(new URL(listed.location.href).searchParams.get('event'),'E000368');listed.history.back();assert.equal(listed.nodes['#event-dialog'].open,false);assert.equal(listed.window.scrollY,200);listed.history.forward();assert.equal(listed.nodes['#event-dialog'].open,true);listed.nodes['#close-modal'].events.click();assert.equal(listed.nodes['#event-dialog'].open,false);assert.equal(new URL(listed.location.href).searchParams.get('view'),'year-2021');assert.ok(!new URL(listed.location.href).searchParams.has('event'));
+ assert.ok(!shared.nodes['#modal-content'].innerHTML.includes('未登録'));
+ assert.ok(shared.nodes['#modal-content'].innerHTML.includes('該当イベントの告知投稿へ移動する'));
+ const noTracks=classification.eval("events.find(e=>!e.tracks.length).id");
+ classification.eval("openEvent(eventsById.get("+JSON.stringify(noTracks)+"),null)");
+ assert.ok(!classification.nodes['#modal-content'].innerHTML.includes('id="setlist-title"'));
+ assert.ok(!classification.nodes['#modal-content'].innerHTML.includes('未登録'));
  const invalid=run('modal-preview.html','?view=all&event=NOT_FOUND');assert.equal(invalid.nodes['#event-dialog'].open,false);assert.ok(!new URL(invalid.location.href).searchParams.has('event'));
- const history=run('history-preview.html');const historyHtml=history.nodes['#history-content'].innerHTML;assert.ok(count(historyHtml,/class="history-entry"/g)>=100);assert.ok(historyHtml.includes('event=E000368'));
+ const history=run('history-preview.html');const historyHtml=history.nodes['#history-content'].innerHTML;assert.equal(count(historyHtml,/class="history-prose"/g),8);assert.ok(count(historyHtml,/<p>/g)>=28);assert.ok(!historyHtml.includes("event=E000368"));assert.ok(historyHtml.includes("白川さやか卒業公演"));
  for(const [name,constant,selector,re] of [['media','RAY_MEDIA_DATA','#record-list',/data-record="/g],['goods','RAY_GOODS_DATA','#record-list',/data-record="/g],['projects','RAY_COLLECTIONS_DATA','#project-list',/class="surface project-card"/g]]){const p=run(name+'-preview.html','?view=all');assert.equal(count(p.nodes[selector].innerHTML,re),p.eval(constant+'.length'));}
- for(const name of ['profile','forms','songs','limited','lineup-songs','home','music'])run(name+'-preview.html');
+ for(const name of ['profile','forms','songs','limited','lineup-songs','home','music']){
+ const p=run(name+'-preview.html');for(const v of Object.values(p.nodes))assert.ok(!v.innerHTML.includes('未登録'),name);
+ }
+ const forms=run('forms-preview.html');assert.equal(count(forms.nodes['#forms-list'].innerHTML,/<h3>RAY BAND SET<\/h3>/g),1);
+ const profile=run('profile-preview.html');assert.ok(profile.nodes['#profile-outfits'].innerHTML.includes('outfit-row'));assert.equal(profile.eval("field('TEST','')"),'');assert.equal(profile.eval("field('TEST','未登録')"),'');assert.ok(profile.eval("field('TEST',0)").includes('0'));
  const discography=run('discography-preview.html');assert.ok(discography.eval('RAY_DISCOGRAPHY_DATA.every(r=>r.length<=13)'));
  const media=run('media-preview.html');assert.ok(media.eval('RAY_MEDIA_DATA.every(r=>r.length<=6)'));
  const goods=run('goods-preview.html');assert.ok(goods.eval('RAY_GOODS_DATA.every(r=>r.length<=9)'));
- console.log(JSON.stringify({syntaxFiles:files,staticLinks:links,...summary,historyRecords:count(historyHtml,/class="history-entry"/g),classification:'OK (manual flags, multiple values, approved display inclusions, cancellation)',modalSharing:'OK (mock browser history, clipboard and scroll)'},null,2));
+ console.log(JSON.stringify({syntaxFiles:files,staticLinks:links,...summary,historyChapters:count(historyHtml,/class="history-prose"/g),classification:'OK (manual flags, multiple values, approved display inclusions, cancellation)',modalSharing:'OK (mock browser history, clipboard and scroll)'},null,2));
 })().catch(e=>{console.error(e);process.exitCode=1});

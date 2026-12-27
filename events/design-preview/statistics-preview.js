@@ -6,7 +6,7 @@ const statUrl=(v,a='',y='',l='')=>{const p=new URLSearchParams({view:v});if(a)p.
 const link=(href,label)=>'<a class="directory-card" href="'+esc(href)+'">'+esc(label)+'</a>';
 const section=(heading,links)=>'<section class="content-section"><h2>'+esc(heading)+'</h2><div class="directory-list">'+links.join('')+'</div></section>';
 const back='<p><a class="archive-return" href="statistics-preview.html">セットリスト統計のメニューへ戻る</a></p>';
-const note='<p class="reading">登録済みセットリストから集計。同一公演内の複数回披露も各1回。共同名義は独立集計。Overtureは集計対象。DJ・SE・MC・曲名／出演名義未登録・延期／中止公演は対象外。表記違い・別アレンジは自動統合していません。</p>';
+const note='<p class="reading">登録済みセットリストから集計。同一公演内の複数回披露も各1回。共同名義は独立集計。Overtureは集計対象。DJ・SE・MC・曲名／出演名義が空欄の記録・延期／中止公演は対象外。表記違い・別アレンジは自動統合していません。</p>';
 if(!view){
  const years=[...new Set(entries.map(x=>x.event.date.slice(0,4)))].sort();
  root.innerHTML=note+section('全期間の楽曲別披露回数',artists.map(a=>link(statUrl('count',a),a)))+section('年別の楽曲別披露回数',years.map(y=>link(statUrl('year','',y),y+'年')))+section('体制別の楽曲別披露回数（RAY）',lineups.map((l,i)=>link(statUrl('count','RAY','',String(i)),l.start.replaceAll('-','/')+' 〜 '+(l.end?l.end.replaceAll('-','/'):'現在')+'｜'+statArtist(l.members))))+section('楽曲別の披露イベント一覧・最終披露日',artists.map(a=>link(statUrl('last',a),a)));
