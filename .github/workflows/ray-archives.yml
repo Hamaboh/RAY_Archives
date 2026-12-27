@@ -1,0 +1,33 @@
+# Authentication check only. No publication or source-data changes.
+# This exact path and main are required by the existing Cloud OIDC condition.
+name: RAY Archives authentication check
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  auth-check:
+    if: github.repository == 'Hamaboh/RAY_Archives' && github.ref == 'refs/heads/main' && vars.RAY_ARCHIVES_PUBLISH_ENABLED == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obtain read-only Google authorization
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.RAY_ARCHIVES_WIF_PROVIDER }}
+          service_account: ${{ vars.RAY_ARCHIVES_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets.readonly
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Confirm token issuance without printing credentials
+        env:
+          CHECK_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        shell: bash
+        run: |
+          test -n "$CHECK_ACCESS_TOKEN"
+          echo "Google short-lived access token issued successfully."
