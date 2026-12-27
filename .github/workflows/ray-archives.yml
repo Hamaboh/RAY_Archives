@@ -31,3 +31,42 @@ jobs:
         run: |
           test -n "$CHECK_ACCESS_TOKEN"
           echo "Google short-lived access token issued successfully."
+      - name: Read source ranges and verify event IDs
+        env:
+          CHECK_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          SOURCE_SPREADSHEET_ID: ${{ vars.RAY_ARCHIVES_SPREADSHEET_ID }}
+        shell: bash
+        run: |
+          node <<'NODE'
+          const ranges = [
+            ['プロフィール','A:G'],['アカウント','A:C'],['体制','A:F'],
+            ['衣装','A:C'],['活動形態','A:D'],['お知らせ','A:C'],
+            ['イベント出演情報','A:L'],['イベント出演情報','N:O'],['セットリスト','A:F'],
+            ['オリジナル楽曲','A:K'],['限定披露','A:E'],['体制別披露楽曲（RAY）','A:Z'],
+            ['ディスコグラフィー','A:M'],['メディア情報','A:F'],['グッズ情報','A:H'],
+            ['グッズ情報','J:J'],['collections','A:H']
+          ];
+          async function main() {
+            const id = process.env.SOURCE_SPREADSHEET_ID;
+            const token = process.env.CHECK_ACCESS_TOKEN;
+            if (!id || !token) throw new Error('Required source configuration missing');
+            const params = new URLSearchParams({valueRenderOption:'FORMATTED_VALUE'});
+            for (const [name,cols] of ranges) params.append('ranges', "'" + name + "'!" + cols);
+            const response = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id) + '/values:batchGet?' + params, {headers:{Authorization:'Bearer ' + token}});
+            if (!response.ok) throw new Error('Sheets read failed: HTTP ' + response.status);
+            const payload = await response.json();
+            if (payload.valueRanges?.length !== ranges.length) throw new Error('Unexpected number of source ranges');
+            const rows = payload.valueRanges.map(x=>x.values || []);
+            if (rows.some(x=>!x.length)) throw new Error('One or more source ranges empty');
+            if (rows[6][0][0] !== 'イベントID' || rows[8][0][0] !== 'イベントID' || rows[7][0][0] !== 'カテゴリー' || rows[7][0][1] !== '企画') throw new Error('Source headers changed');
+            const data = rows[6].slice(1).filter(r=>r[0] || r[4]);
+            const ids = new Set(data.map(r=>r[0]).filter(Boolean));
+            const tracks = rows[8].slice(1).filter(r=>r.some(v=>String(v??'').trim()));
+            const invalidEventIds = data.filter(r=>!/^E\d+$/.test(r[0]||'') || !r[4]).length;
+            const duplicateEventIds = data.length - invalidEventIds - new Set(data.filter(r=>/^E\d+$/.test(r[0]||'') && r[4]).map(r=>r[0])).size;
+            const unmatchedSetlistRows = tracks.filter(r=>!ids.has(r[0])).length;
+            console.log(JSON.stringify({sourceRanges:rows.length,events:data.length,setlistRows:tracks.length,invalidEventIds,duplicateEventIds,unmatchedSetlistRows},null,2));
+            if (invalidEventIds || duplicateEventIds || unmatchedSetlistRows) throw new Error('Source integrity check failed');
+          }
+          main().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
