@@ -147,3 +147,4 @@ body[data-layout=cards] .intro-description{margin:0}
 .outfit-row time{grid-column:1}
 .outfit-row h3{grid-column:2}
 .outfit-row .account-links{grid-column:3}
+@media(min-width:761px){.data-head.release-row,.data-row.release-row{grid-template-columns:140px minmax(0,1fr)}}

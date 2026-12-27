@@ -1,6 +1,13 @@
 'use strict';
 const rows=RAY_DISCOGRAPHY_DATA;
-document.querySelector('#record-list').innerHTML=groupedRecords(rows,2,1).map(([artist,records])=>'<section class="content-section">'+(artist?'<h2 class="artist-group'+(artist.length>100?' long-artist':'')+'">'+esc(artist)+'</h2>':'')+'<div class="data-head" aria-hidden="true"><span>リリース日</span><span>作品名</span><span>種別</span></div><div class="list-rows">'+records.map(({row,i})=>'<button type="button" class="data-row" data-record="'+i+'" aria-haspopup="dialog" aria-controls="record-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+'</span>'+listField('種別',row[3],'')+'</button>').join('')+'</div></section>').join('');
+const typeOrder=['Single','Album','EP','Split Single','Split EP'];
+const rankType=t=>typeOrder.includes(t)?typeOrder.indexOf(t):typeOrder.length+(t?0:1);
+const releaseRows=records=>'<div class="data-head release-row" aria-hidden="true"><span>リリース日</span><span>作品名</span></div><div class="list-rows">'+records.map(({row,i})=>'<button type="button" class="data-row release-row" data-record="'+i+'" aria-haspopup="dialog" aria-controls="record-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+'</span></button>').join('')+'</div>';
+document.querySelector('#record-list').innerHTML=groupedRecords(rows,2,1).map(([artist,records])=>{
+ const types=new Map();
+ for(const r of records){const type=present(r.row[3]);if(!types.has(type))types.set(type,[]);types.get(type).push(r)}
+ return '<section class="content-section">'+(artist?'<h2 class="artist-group'+(artist.length>100?' long-artist':'')+'">'+esc(artist)+'</h2>':'')+[...types.entries()].sort(([a],[b])=>rankType(a)-rankType(b)).map(([type,items])=>'<section class="form-group">'+(type?'<h3>'+esc(type)+'</h3>':'')+releaseRows(items)+'</section>').join('')+'</section>';
+}).join('');
 function releaseDetail([date,title,artist,type,label,distribution,price,tracks,apple,spotify,ototoy,url,benefits,notes]){
  const links=[[apple,'Apple Music'],[spotify,'Spotify'],[ototoy,'OTOTOY'],[url,'作品情報']].map(([href,label])=>safeLink(href,label)).join('');
  const tracksList=present(tracks).split(/,\s*\n/).filter(present);
