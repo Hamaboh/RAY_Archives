@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+'use strict';
+// Read-only source adapter. No spreadsheet writes, no publishing, no tokens stored.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+// Use the exact same labels and delimiter rules as the public lists.
+const classification=vm.createContext({RAY_PROFILE_DATA:{profiles:[],lineups:[]}});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'collections.js'),'utf8'),classification);
+const validCategories=new Set(vm.runInContext("['主催','RAY大塚主催',...categories.slice(2,13)]",classification));
+const validSeries=new Set(vm.runInContext('series',classification));
+const classificationTokens=vm.runInContext('tokens',classification);
+function validateFlags(value,allowed,where){
+ for(const token of classificationTokens(value))if(!allowed.has(token))throw Error('Unknown classification label at '+where+': '+token);
+}
+const spreadsheet=process.env.RAY_ARCHIVES_SPREADSHEET_ID;
+const schemas=[
+ ['プロフィール','A:G',['名前','なまえ','種別','活動開始日','活動終了日','生年月日','出身地']],
+ ['アカウント','A:C',['名前','媒体','URL']],['体制','A:F',['活動開始日','活動終了日','活動期間','体制（非公式）','メンバー（五十音順）','詳細']],['衣装','A:C',['衣装披露日','衣装名','URL']],['活動形態','A:D',['初演日','アーティスト名','活動形態名','メンバー']],['お知らせ','A:C',['発信日','お知らせ','URL']],
+ ['イベント出演情報','A:L',['イベントID','延期','中止','開演日時','公演名','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL']],['イベント出演情報','N:O',['カテゴリー','企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
+ ['オリジナル楽曲','A:K',['初披露日','楽曲名','アーティスト名','披露形態','種別','原曲アーティスト','作詞','作曲','編曲','振付','アレンジver.']],['限定披露','A:E',['開演日時','出演者','形態','楽曲名','原曲アーティスト']],['体制別披露楽曲（RAY）','A:Z',null],
+ ['ディスコグラフィー','A:M',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','AppleMusic','Spotify','OTOTOY','URL','購入特典']],['メディア情報','A:F',['発信日','タイトル','媒体','アカウント名','アーティスト名','URL']],['グッズ情報','A:H',['発売日（物販・店舗）','発売日（オンライン）','グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト']],['グッズ情報','J:J',['発売開始イベント']],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
+];
+const text=v=>String(v??'');
+const nonblank=r=>r.some(v=>text(v).trim()!=='');
+const bool=(v,where)=>{if(v===true||String(v).toUpperCase()==='TRUE')return true;if(v===false||String(v).toUpperCase()==='FALSE'||v===''||v===undefined)return false;throw Error('Invalid checkbox: '+where);};
+const day=v=>text(v).trim().replace(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/,(_,y,m,d)=>y+'/'+m.padStart(2,'0')+'/'+d.padStart(2,'0'));
+function build(payload){
+ const source=payload.valueRanges;if(!Array.isArray(source)||source.length!==schemas.length)throw Error('Expected '+schemas.length+' ranges');
+ const data=source.map((v,i)=>{
+  const [tab,cols,header]=schemas[i],range=text(v.range),actualTab=range.split('!')[0].replace(/^'|'$/g,'');
+  if(actualTab!==tab||range.split('!')[1]?.match(/^[A-Z]+/)?.[0]!==cols.split(':')[0])throw Error('Unexpected source range '+range+'; expected '+tab+' '+cols);
+  const rows=v.values;if(!Array.isArray(rows)||!rows.length)throw Error('Empty range '+range);
+  if(header&&header.some((h,j)=>rows[0][j]!==h))throw Error('Header changed: '+range+' — review mapping before updating');
+  return rows.map(r=>(header?r.slice(0,header.length):r).map(text));
+ });
+ const body=(i,required)=>data[i].slice(1).filter(r=>required?required(r):nonblank(r));
+ const profiles=body(0,r=>r[0]).map(r=>r.slice(0,7)),accounts=body(1,r=>r[0]),lineups=body(2,r=>r[0]),outfits=body(3,r=>r[1]),forms=body(4,r=>r[2]);
+ const profile={profiles,accounts,lineups,outfits,forms};
+ const events=[],ids=new Map();
+ for(let i=1;i<data[6].length;i++){
+  const r=data[6][i],c=data[7][i]||[],id=text(r[0]),title=text(r[4]);
+  if(!id&&!title){if(r.slice(3).some(v=>text(v).trim())||nonblank(c))throw Error('Unidentified event row '+(i+1));continue;}
+  if(!/^E\d+$/.test(id)||!title||ids.has(id))throw Error('Missing or duplicate event ID/title at row '+(i+1)+': '+id);
+  validateFlags(c[0],validCategories,'N'+(i+1));validateFlags(c[1],validSeries,'O'+(i+1));
+  const date=day(r[3]);if(!/^\d{4}\/\d{2}\/\d{2} \d{1,2}:\d{2}(?::\d{2})?$/.test(date))throw Error('Invalid event date: '+id);
+  const e={id,postponed:bool(r[1],id),cancelled:bool(r[2],id),date,title,venue:text(r[5]),benefit:text(r[6]),price:text(r[7]),performers:text(r[8]),outfit:text(r[9]),guests:text(r[10]),url:text(r[11]),category:text(c[0]),series:text(c[1]),tracks:[]};events.push(e);ids.set(id,e);
+ }
+ for(let i=data[6].length;i<data[7].length;i++)if(nonblank(data[7][i]))throw Error('Classification without event ID at row '+(i+1));
+ let tracks=0;for(const r of body(8)){
+  const e=ids.get(text(r[0]));if(!e)throw Error('Unmatched setlist event ID: '+text(r[0]));
+  e.tracks.push({artist:text(r[1]),form:text(r[2]),type:text(r[3]),order:text(r[4]),song:text(r[5])});tracks++;
+ }
+ const matrix=data[11];if(matrix[0][0]!=='活動期間（開始）'||matrix[1][0]!=='活動期間（終了）'||matrix[2][0]!=='メンバー')throw Error('Matrix headers changed');
+ for(let i=0;i<lineups.length;i++)if(day(matrix[0][i+1])!==day(lineups[i][0])||day(matrix[1][i+1])!==day(lineups[i][1]))throw Error('Lineup matrix and profile periods differ: '+(i+1));
+ if(matrix[0].slice(lineups.length+1).some(Boolean))throw Error('Unmatched matrix lineup columns');
+ const lineupSongs=matrix.slice(7).filter(r=>r[0]).map(r=>[r[0],...lineups.map((_,i)=>bool(r[i+1],r[0]))]);
+ const goods=[];for(let i=1;i<data[14].length;i++){const r=data[14][i];if(!r[2])continue;goods.push([...Array.from({length:8},(_,j)=>text(r[j])),text(data[15][i]?.[0])]);}
+ const files={
+  'event-data.js':['RAY_EVENT_DATA',events], 'profile-data.js':['RAY_PROFILE_DATA',profile], 'notice-data.js':['RAY_NOTICE_DATA',body(5,r=>r[1])],
+  'song-data.js':['RAY_SONG_DATA',body(9,r=>r[1])], 'limited-data.js':['RAY_LIMITED_DATA',body(10)], 'lineup-song-data.js':['RAY_LINEUP_SONG_DATA',lineupSongs],
+  'discography-data.js':['RAY_DISCOGRAPHY_DATA',body(12,r=>r[1])], 'media-data.js':['RAY_MEDIA_DATA',body(13,r=>r[1])], 'goods-data.js':['RAY_GOODS_DATA',goods], 'collections-data.js':['RAY_COLLECTIONS_DATA',body(16,r=>r[2])]
+ };
+ for(const [name,[,rows]] of Object.entries(files))if(Array.isArray(rows)&&!rows.length)throw Error('Empty generated dataset: '+name);
+ return {files,summary:{events:events.length,tracks,categoryEntered:events.filter(e=>classificationTokens(e.category).length).length,seriesEntered:events.filter(e=>classificationTokens(e.series).length).length,profiles:profiles.length,accounts:accounts.length,lineups:lineups.length,outfits:outfits.length,forms:forms.length,notices:files['notice-data.js'][1].length,songs:files['song-data.js'][1].length,limited:files['limited-data.js'][1].length,lineupSongs:lineupSongs.length,discography:files['discography-data.js'][1].length,media:files['media-data.js'][1].length,goods:goods.length,collections:files['collections-data.js'][1].length}};
+}
+async function main(){
+ const args=process.argv.slice(2),dryRun=args.includes('--dry-run'),inputIndex=args.indexOf('--input');let payload;
+ if(inputIndex!==-1){if(!args[inputIndex+1])throw Error('--input requires a JSON path');payload=JSON.parse(fs.readFileSync(args[inputIndex+1],'utf8'));}
+ else{
+  const token=process.env.GOOGLE_SHEETS_ACCESS_TOKEN;if(!token||!spreadsheet)throw Error('Set RAY_ARCHIVES_SPREADSHEET_ID and a read-only GOOGLE_SHEETS_ACCESS_TOKEN, or supply --input <JSON>');
+  const params=new URLSearchParams({valueRenderOption:'FORMATTED_VALUE'});for(const [tab,cols] of schemas)params.append('ranges',"'"+tab.replaceAll("'","''")+"'!"+cols);
+  const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+spreadsheet+'/values:batchGet?'+params,{headers:{Authorization:'Bearer '+token}});if(!response.ok)throw Error('Sheets read failed: HTTP '+response.status);payload=await response.json();
+ }
+ const {files,summary}=build(payload);console.log(JSON.stringify(summary,null,2));if(dryRun)return;
+ // All source validation completes before any generated data is replaced.
+ const tmp=[];try{for(const [name,[constant,value]] of Object.entries(files)){const dest=path.join(__dirname,name),temp=dest+'.sync-'+process.pid;const serialized=Array.isArray(value)?'[\n'+value.map(v=>JSON.stringify(v)).join(',\n')+'\n]':JSON.stringify(value);fs.writeFileSync(temp,'const '+constant+' = '+serialized+';\n',{flag:'wx'});tmp.push([temp,dest]);}for(const [temp,dest] of tmp)fs.renameSync(temp,dest);}finally{for(const [temp] of tmp)if(fs.existsSync(temp))fs.unlinkSync(temp);}
+ console.log('Generated preview data; no source edits or publication.');
+}
+if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
+module.exports={build,schemas};

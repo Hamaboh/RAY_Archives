@@ -1,0 +1,123 @@
+/* Shared final-design pass. Layout and content remain the approved archive structures. */
+:root{--archive-bg:#f6f6f5;--archive-paper:#fff;--archive-ink:#202322;--archive-muted:#555d5b;--archive-line:#cfd4d2;--archive-strong:#888f8b;--archive-active:#304d45;--archive-hover:#edf1ef;--archive-radius:4px;--archive-focus:#285d83;--archive-width:1120px}
+html{scroll-padding-top:20px}
+body{background:var(--archive-bg);color:var(--archive-ink);font-size:15px;line-height:1.75}
+body,button,input{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+main,.content-main{width:min(var(--archive-width),calc(100% - 64px))}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--archive-focus);outline-offset:3px}
+.archive-header{background:#202322;border-color:#202322;color:#fff}
+.archive-header-inner{min-height:78px;width:min(1340px,calc(100% - 64px));gap:28px}
+.archive-wordmark,.archive-header a,.archive-header summary{color:#fff}
+.archive-wordmark{font-size:28px;letter-spacing:.035em}
+.archive-wordmark small{color:#d6dad8;letter-spacing:.14em}
+.archive-nav-desktop ul{gap:18px}
+.archive-nav-desktop a,.archive-nav-desktop span{font-size:13px;font-weight:550;line-height:1.5}
+.archive-header a[aria-current]{border-bottom:2px solid #fff}
+.archive-header a:hover{color:#d4e3db}
+.archive-header a:focus-visible,.archive-header summary:focus-visible{outline-color:#bfdfd2}
+.archive-nav-mobile summary{border-color:#79847e;min-height:44px;border-radius:var(--archive-radius)}
+.archive-nav-mobile[open] nav{background:var(--archive-paper);color:var(--archive-ink);border-color:var(--archive-line)}
+.archive-nav-mobile nav a{color:var(--archive-ink)}
+.archive-nav-mobile nav a:hover{color:var(--archive-active);background:var(--archive-hover)}
+.archive-nav-mobile nav a[aria-current]{border-bottom:0;border-left:3px solid var(--archive-active);padding-left:10px;background:var(--archive-hover)}
+.archive-nav-mobile nav a:focus-visible{outline-color:var(--archive-focus)}
+.breadcrumb,.archive-return{font-size:13px;color:var(--archive-muted)}
+.skip{position:absolute;left:12px;top:-100px;background:#fff;color:var(--archive-ink);padding:12px;z-index:20}.skip:focus{top:10px}
+h1,h2,h3{overflow-wrap:anywhere}
+.content-main h1{font-size:clamp(27px,3vw,34px);letter-spacing:.01em;margin-bottom:24px}
+.content-main h2,.main-section h2{font-size:21px;font-weight:650;letter-spacing:.01em}
+.content-main section.content-section{margin-top:36px}
+.reading,.section-note,.section-description,.intro-note,.intro-description,.intro p{color:var(--archive-muted);font-size:14px;line-height:1.8}
+.intro-copy{color:var(--archive-ink)}
+.card,.directory-card,.directory-link,.lineup-link,.all-events,.surface,.profile-card,.compact-card,.data-row,.event-row,.stat-row,.account-link,.history-timeline,.event-setlist{border-color:var(--archive-line);border-radius:var(--archive-radius)}
+.card,.directory-card,.directory-link,.lineup-link,.all-events,.data-row,.event-row,.stat-row,.account-link{transition:background .14s,border-color .14s,box-shadow .14s}
+.card:hover,.directory-card:hover,.directory-link:hover,.lineup-link:hover,.all-events:hover,.data-row:hover,.event-row:hover,.stat-row:hover,.account-link:hover{background:var(--archive-hover);border-color:var(--archive-strong)}
+.card.primary,.all-events{background:var(--archive-paper);border:1px solid var(--archive-strong);border-left:4px solid var(--archive-ink)}
+.card.primary h3,.all-events h2{font-weight:700}
+.card-grid{gap:12px}.card:not(.primary){min-height:82px}
+body[data-layout=cards] .archive-section{margin-top:42px}
+body[data-layout=cards] .section-heading{margin-bottom:15px}
+body[data-layout=cards] .section-heading h2{font-size:23px;line-height:1.5;margin:0}
+body[data-layout=cards] .surface{border:1px solid var(--archive-line);padding:20px}
+body[data-layout=cards] .directory-link,body[data-layout=cards] .year-grid .directory-link,body[data-layout=cards] .series-grid .directory-link{min-height:44px;padding:9px 15px;font-size:14px;line-height:1.65}
+body[data-layout=cards] .lineup-link{border:1px solid var(--archive-line);min-height:66px;padding:11px 15px}
+.lineup-period{font-size:14px;font-weight:650}.lineup-members{font-size:13px;color:var(--archive-muted)}
+.directory-card{min-height:44px;padding:10px 16px;font-weight:550;font-size:15px;line-height:1.7;overflow-wrap:anywhere}
+.directory-list,.list-rows,.event-rows{gap:7px}
+.data-row,.event-row,.stat-row{min-height:52px;line-height:1.7;padding:13px 17px;font-size:14px;min-width:0}
+.data-row>.song-name,.event-title,.stat-row .song-name{font-size:15px;font-weight:650;overflow-wrap:anywhere;min-width:0}
+.data-head,.list-labels,.stat-head{font-size:13px;color:var(--archive-muted)}
+.data-row time,.event-row time,.stat-row time{font-size:13px;color:var(--archive-muted);font-variant-numeric:tabular-nums;white-space:normal}
+.event-venue,.event-artists,.data-row .composer,.data-row>span{font-size:13px;color:var(--archive-muted);overflow-wrap:anywhere;min-width:0}
+.data-row>.song-name{color:var(--archive-ink)}
+.event-row.was-open{border-color:var(--archive-active);box-shadow:inset 3px 0 var(--archive-active)}
+.year-heading{font-size:24px;margin:40px 0 16px}
+.month-heading h3{font-size:18px}.month-heading span{font-size:12px;color:var(--archive-muted)}
+.profile-card,.compact-card,.surface{box-shadow:none}
+.profile-card .info,.info{font-size:14px;line-height:1.75}.info dt{font-size:12px;color:var(--archive-muted)}
+.compact-card h3,.history-entry h3{font-size:15px;line-height:1.65}.compact-card p,.history-entry p{font-size:13px;color:var(--archive-muted)}
+.history-entry time,.history-kind{font-size:12px;color:var(--archive-muted)}
+.history-overview{background:#e9eeea;color:var(--archive-ink);font-size:15px}
+.history-years,.year-jump{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:16px 0 24px}
+.year-jump a,.history-years a{display:inline-flex;align-items:center;justify-content:center;min-width:70px;min-height:44px;padding:7px 11px;border:1px solid var(--archive-line);border-radius:var(--archive-radius);font-size:13px;text-decoration:none;background:var(--archive-paper);color:var(--archive-ink);font-variant-numeric:tabular-nums}
+.year-jump a:hover,.history-years a:hover{background:var(--archive-hover);border-color:var(--archive-strong)}
+.account-link{min-height:44px;font-size:13px;overflow-wrap:anywhere}
+.footer-content,.site-footer,.footer{background:#fff;color:var(--archive-muted);border-color:var(--archive-line)}
+.footer-inner{width:min(var(--archive-width),calc(100% - 64px))}
+dialog,dialog.detail-dialog{border:1px solid var(--archive-line);border-radius:8px;color:var(--archive-ink);max-height:calc(100dvh - 48px)}
+dialog::backdrop,dialog.detail-dialog::backdrop{background:#1d2420ae}
+.modal-header,.detail-header{background:#f7f8f7;border-color:var(--archive-line);padding:12px 20px;gap:12px}
+.modal-header .modal-label,.detail-header .detail-label{color:var(--archive-muted);font-size:12px}
+.close-button,.share-button,.detail-close{min-height:44px;border:1px solid var(--archive-strong);border-radius:var(--archive-radius);padding:7px 13px;font-size:13px;color:var(--archive-ink);background:#fff}
+.close-button,.detail-close{background:var(--archive-ink);color:#fff;border-color:var(--archive-ink)}
+.close-button:hover,.detail-close:hover{background:#444b47;color:white}
+.share-button:hover{background:var(--archive-hover)}
+.modal-scroll,.detail-content{scrollbar-gutter:stable;overscroll-behavior:contain;min-height:0}
+.event-summary h2,.detail-content h2{font-size:clamp(21px,2vw,26px);line-height:1.55}
+.information,.detail-content .info{font-size:14px;line-height:1.7}.information dt,.detail-content .info dt{font-size:12px;color:var(--archive-muted)}
+.event-setlist,dialog[data-columns="two"] .event-setlist{border:1px solid var(--archive-line);background:var(--archive-paper);padding:18px 20px}
+.track-list li{font-size:14px;line-height:1.7;padding:6px 0;border-bottom:0}.track-number,.track-artist{font-size:12px;color:var(--archive-muted)}
+.set-group h4{font-size:13px;line-height:1.6;color:var(--archive-muted);overflow-wrap:anywhere}
+.empty-value{color:var(--archive-muted)}
+@media(max-width:1160px){.archive-nav-desktop{display:none}.archive-nav-mobile{display:block}.archive-header-inner{position:relative}}
+@media(max-width:760px){
+ main,.content-main,.footer-inner,.archive-header-inner{width:calc(100% - 32px)}
+ .archive-header-inner{min-height:66px;gap:8px}.archive-wordmark{font-size:25px}.archive-wordmark small{font-size:9px}
+ .archive-nav-mobile[open] nav{max-height:calc(100dvh - 74px);overflow-y:auto;overscroll-behavior:contain}
+ .content-main h1{font-size:28px;margin-bottom:20px}.content-main h2,.main-section h2{font-size:19px}
+ .content-main section.content-section{margin-top:28px}.reading,.section-note,.section-description,.intro-note,.intro-description{font-size:13px}
+ .card-grid{gap:8px}.card:not(.primary){min-height:49px;padding:12px 14px}.card h3{font-size:15px}.card.primary h3{font-size:20px}
+ body[data-layout=cards] .archive-section{margin-top:33px}body[data-layout=cards] .section-heading h2{font-size:21px}body[data-layout=cards] .surface{padding:12px}
+ body[data-layout=cards] .directory-link,body[data-layout=cards] .year-grid .directory-link,body[data-layout=cards] .series-grid .directory-link{min-height:44px;font-size:14px;padding:9px 11px}
+ body[data-layout=cards] .lineup-link{padding:10px 11px}.lineup-period{font-size:14px}.lineup-members{font-size:12px}
+ .directory-card{font-size:14px;padding:10px 13px}.data-row,.event-row{gap:5px;padding:13px 14px}
+ .event-row time,.data-row time{font-size:13px}.event-row .event-title,.data-row .song-name{font-size:15px}
+ .row-label,.mobile-label{font-size:12px;color:var(--archive-muted);margin-right:8px}.event-venue,.event-artists,.data-row .composer,.data-row>span{font-size:13px;line-height:1.6}
+ .stat-head{display:none}.stat-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;padding:11px 13px}.stat-row .song-name{grid-column:1/-1;font-size:15px}.stat-row .stat-number,.stat-row time{font-size:13px}.stat-row .stat-number::before{content:'披露回数：';font-weight:400;color:var(--archive-muted)}.stat-row time::before{content:'最終：';color:var(--archive-muted)}
+ .history-entry h3{font-size:14px}.history-entry time{font-size:12px}.history-overview{font-size:14px}.history-kind{font-size:12px}
+ .year-jump a,.history-years a{min-width:64px;min-height:44px;padding:6px 8px}.year-jump{gap:6px}
+ dialog,dialog.detail-dialog,dialog[data-columns="two"]{width:calc(100% - 20px);max-height:calc(100dvh - 20px)}
+ .modal-header,.detail-header{padding:9px 12px;gap:6px}.modal-actions{gap:6px}.close-button,.share-button,.detail-close{min-height:44px;font-size:12px;padding:7px 10px}
+ .modal-scroll,.detail-content{padding:17px 14px 23px}.event-summary h2,.detail-content h2{font-size:22px}
+ .information,.detail-content .info{grid-template-columns:76px minmax(0,1fr);gap:10px 10px;font-size:14px}.information dt,.detail-content .info dt{font-size:12px}
+ .event-setlist,dialog[data-columns="two"] .event-setlist{padding:13px 12px}.track-list li{font-size:14px;column-gap:8px}.track-number,.track-artist{font-size:11px}
+}
+@media(max-width:360px){main,.content-main,.footer-inner,.archive-header-inner{width:calc(100% - 24px)}.modal-header{gap:4px}.modal-actions{gap:4px}.share-button,.close-button{padding:6px 8px}.modal-label{font-size:11px}.stat-row time{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Refinements from real desktop/mobile inspection. */
+body[data-layout=cards] .intro{padding-top:24px;padding-bottom:22px;margin-bottom:24px}
+body[data-layout=cards] .intro h1{font-size:clamp(29px,3.5vw,40px);margin-bottom:8px}
+body[data-layout=cards] .intro-description{margin:0}
+.track-list.has-artists li{grid-template-columns:30px minmax(0,1fr) fit-content(34%)}
+@media(min-width:761px){
+ dialog[data-columns="two"] .modal-grid{grid-template-areas:"summary setlist" "other setlist";grid-template-rows:auto 1fr;align-items:start;row-gap:24px}
+ dialog[data-columns="two"] .event-summary{grid-area:summary}
+ dialog[data-columns="two"] .event-setlist{grid-area:setlist}
+ dialog[data-columns="two"] .other-info{grid-area:other;min-width:0;align-self:start;padding-top:18px}
+}
+@media(max-width:760px){
+ body[data-layout=cards] .intro{padding-top:9px;padding-bottom:18px;margin-bottom:19px}
+ .track-list.has-artists li{grid-template-columns:24px minmax(0,1fr) fit-content(34%)}
+}
+
+.directory-link .directory-status{font-size:12px;color:#666;flex-shrink:0;margin-left:12px;font-weight:400}

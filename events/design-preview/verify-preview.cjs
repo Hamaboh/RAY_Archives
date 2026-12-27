@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+process.chdir(__dirname);
+function run(page,search=''){
+ const html=fs.readFileSync(page,'utf8'),nodes={},windowEvents={};let entries=[{url:'https://example.test/'+page+search,state:null}],at=0;
+ const location={get href(){return entries[at].url},get search(){return new URL(this.href).search}};
+ const history={get state(){return entries[at].state},pushState(state,_,url){entries.splice(at+1);entries.push({url:String(url),state});at++},replaceState(state,_,url){entries[at]={url:String(url),state}},back(){if(at>0){at--;windowEvents.popstate?.()}},forward(){if(at+1<entries.length){at++;windowEvents.popstate?.()}}};
+ function node(selector){return nodes[selector]??={innerHTML:'',textContent:'',hidden:false,open:false,style:{},events:{},classList:{add(){},remove(){}},addEventListener(type,cb){this.events[type]=cb},showModal(){this.open=true},close(){this.open=false;this.events.close?.()},focus(){},scrollIntoView(){},getAttribute(){return null},removeAttribute(){},setAttribute(){},append(){},select(){},getBoundingClientRect(){return {top:0,left:0,right:500,bottom:500}}};}
+ const document={querySelector:node,querySelectorAll:()=>[],body:node('body'),documentElement:node('html'),createElement:node};document.documentElement.clientWidth=980;
+ const window={scrollX:0,scrollY:200,innerWidth:1000,scrollTo(x,y){this.scrollX=x;this.scrollY=y},addEventListener(type,cb){windowEvents[type]=cb}};
+ const ctx=vm.createContext({document,window,history,location,URL,URLSearchParams,getComputedStyle:()=>({paddingRight:'0'}),navigator:{clipboard:{async writeText(v){ctx.copied=v}}}});
+ for(const m of html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g))vm.runInContext(m[1]?fs.readFileSync(m[1],'utf8'):m[2],ctx,{filename:m[1]||page});
+ return {nodes,ctx,location,history,window,eval:s=>vm.runInContext(s,ctx)};
+}
+const count=(str,regexp)=>[...str.matchAll(regexp)].length;
+(async()=>{
+ let files=0,links=0;for(const f of fs.readdirSync('.')){if(f.endsWith('.js')||f.endsWith('.cjs')){new vm.Script(fs.readFileSync(f,'utf8').replace(/^#!.*\n/,''),{filename:f});files++;}if(!f.endsWith('.html'))continue;const h=fs.readFileSync(f,'utf8');for(const [,dest] of h.matchAll(/(?:href|src)="([^"#?]+)(?:[^"\n]*)"/g)){if(/^(https?:|mailto:|data:|javascript:)/.test(dest)||dest.includes('${')||dest.includes("'"))continue;assert.ok(fs.existsSync(dest),f+': '+dest);links++;}}
+ const stats=run('statistics-preview.html');const summary=stats.eval(`({events:RAY_EVENT_DATA.length,tracks:RAY_EVENT_DATA.reduce((s,e)=>s+e.tracks.length,0),total:entries.length,ray:entries.filter(x=>x.artist==='RAY').length,artists:artists.length,over:entries.filter(x=>x.song==='Overture').length,rayOver:entries.filter(x=>x.artist==='RAY'&&x.song==='Overture').length,unassigned:entries.filter(x=>x.artist==='RAY'&&statLineup(x.event,x.track)<0).length,lineupCounts:lineups.map((l,i)=>entries.filter(x=>statLineup(x.event,x.track)===i).length),excludedNonMusic:entries.filter(x=>/^(?:SE|MC)$/i.test(x.song)||/^DJ/i.test(x.track.form)).length,allIds:new Set(RAY_EVENT_DATA.map(e=>e.id)).size})`);
+ assert.equal(summary.excludedNonMusic,0);assert.ok(summary.over>0);assert.equal(summary.events,summary.allIds);assert.equal(summary.lineupCounts.reduce((a,b)=>a+b,0)+summary.unassigned,summary.ray);assert.equal(summary.unassigned,0);
+ const overture=run('modal-preview.html','?view=song&artist=RAY&song=Overture');assert.ok(overture.eval('events.length')>0);assert.equal(overture.eval("events.reduce((n,e)=>n+e.tracks.filter(t=>statMatches(e,t,'RAY','Overture')).length,0)"),summary.rayOver);
+ // Manual category/series entry: no title-based inference; only explicitly agreed display inclusions.
+ const classification=run('modal-preview.html','?view=all');
+ assert.ok(classification.eval('RAY_PROFILE_DATA.profiles.every(r=>r.length<=7)'), 'Unapproved profile notes must not enter client data');
+ assert.ok(classification.eval('RAY_EVENT_DATA.every(e=>!Object.hasOwn(e,\'notes\')&&!Object.hasOwn(e,\'remarks\'))'), 'Unapproved event notes must not enter client data');
+ const classificationResult=classification.eval(`(()=>{
+  const base={id:'TEST',title:'PREDAWN ワンマン 生誕 オフ会',category:'',series:'',postponed:false,cancelled:false,tracks:[],performers:'RAY'};
+  const cases=[['RAY大塚主催',[0,1]],['ワンマンライブ',[2,3]],['生誕イベント',[0,6]],['オフ会イベント',[0,9]],['2マンライブ, トークイベント',[4,11]],['',[]]];
+  const cats=e=>categories.slice(0,13).map((_,i)=>i).filter(i=>getCollection('category-'+i).accept(e));
+  const seriesIds=e=>series.map((_,i)=>i).filter(i=>getCollection('series-'+i).accept(e));
+  return {cases:cases.map(([category,expected])=>({category,expected,actual:cats({...base,category})})),
+  noInference:seriesIds(base),multiple:seriesIds({...base,series:'PREDAWN, Total Feedback'}),
+  cancelled:cats({...base,cancelled:true,category:'主催, ワンマンライブ'}),postponed:seriesIds({...base,postponed:true,series:'PREDAWN'}),
+  statuses:[getCollection('status').accept(base),getCollection('status').accept({...base,cancelled:true}),getCollection('status').accept({...base,postponed:true})]};
+ })()`);
+ const local=JSON.parse(JSON.stringify(classificationResult));
+ for(const c of local.cases)assert.deepEqual(c.actual,c.expected,c.category);
+ assert.deepEqual(local.noInference,[]);assert.deepEqual(local.multiple,[0,1]);assert.deepEqual(local.cancelled,[]);assert.deepEqual(local.postponed,[]);assert.deepEqual(local.statuses,[false,true,true]);
+ const legacy=classification.eval(`(()=>{
+  const normalized=e=>String(e.date).replaceAll('/','-').replace(/ (\\d):/,' 0$1:').replace(' ','T').slice(0,16);
+  const source=RAY_EVENT_DATA.find(e=>e.id==='E000368'),key='date-'+normalized(source);
+  return {key,actual:RAY_EVENT_DATA.filter(getCollection(key).accept).map(e=>e.id),expected:RAY_EVENT_DATA.filter(e=>!e.postponed&&!e.cancelled&&normalized(e)===normalized(source)).map(e=>e.id)};
+ })()`);
+ const legacyLocal=JSON.parse(JSON.stringify(legacy));assert.deepEqual(legacyLocal.actual,legacyLocal.expected);assert.ok(legacyLocal.actual.includes('E000368'));
+ const index=run('index.html');assert.ok(index.nodes['#years'].innerHTML.includes('year-2026'));assert.equal(count(index.nodes['#lineup-links'].innerHTML,/data-collection=/g),summary.lineupCounts.length);
+ const pending=classification.eval('categories.filter(isCategoryPending).length');assert.equal(count(index.nodes['#category-links'].innerHTML,/class="directory-status"/g),pending);
+ assert.ok(index.nodes['#series-links'].innerHTML.includes('GLOWING UP!!'));
+ const shared=run('modal-preview.html','?view=event&id=E000368&event=E000368');assert.equal(shared.nodes['#event-dialog'].open,true);assert.ok(shared.nodes['#modal-content'].innerHTML.includes('白川さやか卒業公演'));await shared.nodes['#share-event'].events.click();assert.ok(shared.ctx.copied.includes('event=E000368'));shared.nodes['#close-modal'].events.click();assert.equal(shared.nodes['#event-dialog'].open,false);assert.ok(!new URL(shared.location.href).searchParams.has('event'));
+ const listed=run('modal-preview.html','?view=year-2021');listed.eval("openEvent(eventsById.get('E000368'),document.querySelector('button[data-event=E000368]'))");assert.ok(listed.nodes['#event-dialog'].open);assert.equal(new URL(listed.location.href).searchParams.get('event'),'E000368');listed.history.back();assert.equal(listed.nodes['#event-dialog'].open,false);assert.equal(listed.window.scrollY,200);listed.history.forward();assert.equal(listed.nodes['#event-dialog'].open,true);listed.nodes['#close-modal'].events.click();assert.equal(listed.nodes['#event-dialog'].open,false);assert.equal(new URL(listed.location.href).searchParams.get('view'),'year-2021');assert.ok(!new URL(listed.location.href).searchParams.has('event'));
+ const invalid=run('modal-preview.html','?view=all&event=NOT_FOUND');assert.equal(invalid.nodes['#event-dialog'].open,false);assert.ok(!new URL(invalid.location.href).searchParams.has('event'));
+ const history=run('history-preview.html');const historyHtml=history.nodes['#history-content'].innerHTML;assert.ok(count(historyHtml,/class="history-entry"/g)>=100);assert.ok(historyHtml.includes('event=E000368'));
+ for(const [name,constant,selector,re] of [['media','RAY_MEDIA_DATA','#record-list',/data-record="/g],['goods','RAY_GOODS_DATA','#record-list',/data-record="/g],['projects','RAY_COLLECTIONS_DATA','#project-list',/class="surface project-card"/g]]){const p=run(name+'-preview.html','?view=all');assert.equal(count(p.nodes[selector].innerHTML,re),p.eval(constant+'.length'));}
+ for(const name of ['profile','forms','songs','limited','lineup-songs','home','music'])run(name+'-preview.html');
+ const discography=run('discography-preview.html');assert.ok(discography.eval('RAY_DISCOGRAPHY_DATA.every(r=>r.length<=13)'));
+ const media=run('media-preview.html');assert.ok(media.eval('RAY_MEDIA_DATA.every(r=>r.length<=6)'));
+ const goods=run('goods-preview.html');assert.ok(goods.eval('RAY_GOODS_DATA.every(r=>r.length<=9)'));
+ console.log(JSON.stringify({syntaxFiles:files,staticLinks:links,...summary,historyRecords:count(historyHtml,/class="history-entry"/g),classification:'OK (manual flags, multiple values, approved display inclusions, cancellation)',modalSharing:'OK (mock browser history, clipboard and scroll)'},null,2));
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,31 @@
+/* Shared, non-sticky navigation across the staging pages. */
+.archive-header{background:#fff;border-bottom:1px solid #d8dddd;color:#202526;position:static}
+.archive-header-inner{width:min(1340px,94%);margin:0 auto;min-height:88px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.archive-wordmark{color:#202526;text-decoration:none;display:inline-flex;align-items:baseline;gap:9px;font-size:28px;font-weight:750;letter-spacing:.025em;line-height:1;white-space:nowrap}
+.archive-wordmark small{font-size:10px;letter-spacing:.13em;font-weight:650}
+.archive-nav-desktop ul,.archive-nav-mobile ul{list-style:none;margin:0;padding:0}
+.archive-nav-desktop ul{display:flex;align-items:center;gap:15px;flex-wrap:wrap;justify-content:flex-end}
+.archive-nav-desktop a,.archive-nav-desktop span{font-size:12px;font-weight:550;white-space:nowrap;text-decoration:none;display:inline-block;padding:10px 0}
+.archive-header a[aria-current]{border-bottom:2px solid #617b82}
+.archive-header [aria-disabled="true"]{color:#758184}
+.archive-header a:hover{color:#356d80}
+.archive-header a:focus-visible,.archive-header summary:focus-visible{outline:3px solid #356d80;outline-offset:3px}
+.archive-nav-mobile{display:none}
+.archive-return{display:inline-block;font-size:12px;margin-bottom:19px;color:#53676d;text-underline-offset:4px}
+.archive-updates{list-style:none;margin:0;padding:0}
+.archive-updates li{display:grid;grid-template-columns:125px minmax(0,1fr);gap:18px;border-bottom:1px solid #d5dddd;padding:14px 0;font-size:13px}
+.archive-updates time{font-variant-numeric:tabular-nums;color:#53676d}
+.archive-updates:empty{display:none}
+@media(max-width:1000px){
+ .archive-header-inner{width:90%;min-height:74px;flex-wrap:wrap;gap:0;position:relative}
+ .archive-wordmark{font-size:27px}
+ .archive-wordmark small{font-size:9px}
+ .archive-nav-desktop{display:none}
+ .archive-nav-mobile{display:block}
+ .archive-nav-mobile summary{list-style:none;cursor:pointer;border:1px solid #d5dddd;padding:8px 14px;font-size:13px;min-height:44px;display:flex;align-items:center}
+ .archive-nav-mobile summary::-webkit-details-marker{display:none}
+ .archive-nav-mobile[open] nav{position:absolute;left:0;right:0;top:100%;z-index:10;background:#fff;border:1px solid #d5dddd;box-shadow:0 9px 20px #15232916;padding:8px 15px}
+ .archive-nav-mobile li+li{border-top:1px solid #e1e6e6}
+ .archive-nav-mobile a,.archive-nav-mobile span{display:block;min-height:44px;padding:10px 5px;font-size:13px;text-decoration:none}
+ .archive-updates li{grid-template-columns:1fr;gap:2px}
+}

@@ -1,36 +1,38 @@
-name: Deploy GitHub Pages
-
+name: Deploy previous RAY Archives (manual rollback only)
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-
+    inputs:
+      confirm_rollback:
+        description: 'Restore the previously published legacy site'
+        type: boolean
+        default: false
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: false
-
 jobs:
   deploy:
+    if: inputs.confirm_rollback == true
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout verified previous site
         uses: actions/checkout@v4
+        with:
+          ref: d68b93b93f37e5894cbeeafc51c28a87184698b4
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
+      - name: Upload previous site
+        uses: actions/upload-pages-artifact@v4
         with:
           path: .
-      - name: Deploy
+      - name: Deploy previous site
         id: deployment
         uses: actions/deploy-pages@v4

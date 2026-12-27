@@ -1,0 +1,60 @@
+'use strict';
+const members=RAY_PROFILE_DATA.profiles.filter(row=>row[2]==='メンバー').map(row=>row[0]);
+const lineupDate=value=>String(value??'').replace(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/,(_,y,m,d)=>y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0'));
+const lineups=RAY_PROFILE_DATA.lineups.map(([start,end,,,members])=>({start:lineupDate(start),end:lineupDate(end),members}));
+const categories = ["すべての主催イベント","RAY大塚主催イベント","単独出演イベント","ワンマンライブ","2マンライブ","3マンライブ","生誕イベント","特殊セットでの出演イベント","リリースイベント","オフ会イベント","配信イベント","トークイベント","遠征イベント","延期／中止／出演キャンセルのイベント"];
+const series = ["PREDAWN","Total Feedback","RAYの夏祭り","エクストロメ","ギュウ農フェス","Hearts+ presents「YOIMACHI」シリーズ","SOVA presents「Owl Nest」","内山結愛のB2BtoU","RAY presents「Neighbor?」","RAY/代代代/クロスノエシス 3WAY SPLIT『ATMOSPHERE』ALMOST TRANSPARENT","イケシブ×RAY企画","RAY presents「Relationship」","内山結愛 presents「tie in reaction」","RAY presents「Destroy the Wall」","RAY presents「RAY ◯◯ vs RAY ◯◯」","RAY × situasion presents「Past + New = Now」","RAY ASIA TOUR 2024","RAY×BELLRING少女ハート SPLIT TOUR NO MY WAY","琴山しずく presents「コットパーティー」","その他重要イベント","RAY presents「GLOWING UP!!」"];
+
+const pendingCategories=new Set(['オフ会イベント','配信イベント','トークイベント']);
+const tokens = value => String(value ?? '').split(/[,，、｜\n]+/).map(v=>v.trim()).filter(Boolean);
+const isCategoryPending=name=>pendingCategories.has(name)&&!RAY_EVENT_DATA.some(e=>tokens(e.category).includes(name));
+const eventArtists = event => new Set([...tokens(event.performers),...event.tracks.flatMap(track=>tokens(track.artist))]);
+function categoryValues(event) {
+  const values=new Set(tokens(event.category));
+  if(values.has('RAY大塚主催')||values.has('生誕イベント')||values.has('オフ会イベント')) values.add('主催');
+  if(values.has('ワンマンライブ')) values.add('単独出演イベント');
+  return values;
+}
+function getCollection(key) {
+  const active=e=>!e.postponed&&!e.cancelled;
+  const ray=e=>eventArtists(e).has('RAY');
+  if(key==='all') return {title:'すべての出演イベント',accept:active};
+  if(key==='ray') return {title:'RAYのすべての出演イベント',accept:e=>active(e)&&ray(e)};
+  if(key==='status') return {title:categories[13],accept:e=>!active(e)};
+  // Compatibility for historical /events/?datetime=YYYY-MM-DDTHH:mm links.
+  const legacy=key.match(/^date-(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})$/);
+  if(legacy){
+    const date=legacy[1],label=date.replaceAll('-','/').replace('T',' ');
+    const matches=e=>String(e.date).replaceAll('/','-').replace(/ (\d):/,' 0$1:').replace(' ','T').slice(0,16)===date;
+    return {title:label+'開演の出演イベント',accept:e=>active(e)&&matches(e),empty:'該当する開催イベントはありません。'};
+  }
+  let match=key.match(/^year-(\d{4})$/);
+  if(match) return {title:match[1]+'年のRAYの出演イベント',accept:e=>active(e)&&ray(e)&&e.date.startsWith(match[1]+'/')};
+  match=key.match(/^lineup-(\d+)$/);
+  if(match && lineups[Number(match[1])]){
+    const i=Number(match[1]), item=lineups[i];
+    const boundaryAssignments={'E000368':[0,1],'E000430':[1,2]}; // 公演中に体制が切り替わったため両方に掲載。
+    return {
+      title:item.start.replaceAll('-','/')+' 〜 '+(item.end?item.end.replaceAll('-','/'):'現在')+'の出演イベント',
+      subtitle:tokens(item.members).join('｜'),
+      accept:e=>{
+        if(!active(e)||!ray(e))return false;
+        if(Object.hasOwn(boundaryAssignments,e.id))return boundaryAssignments[e.id].includes(i);
+        const date=e.date.slice(0,10).replaceAll('/','-');
+        const candidates=lineups.map((l,j)=>({l,j})).filter(({l})=>date>=l.start&&(!l.end||date<=l.end));
+        return candidates.length===1&&candidates[0].j===i;
+      },
+    };
+  }
+  match=key.match(/^(member|category|series)-(\d+)$/);
+  if(!match) return null;
+  const i=Number(match[2]);
+  if(match[1]==='member'&&members[i]) return {title:members[i]+'の出演イベント',accept:e=>active(e)&&eventArtists(e).has(members[i])};
+  if(match[1]==='category'&&i<13) {
+    const label=i===0?'主催':i===1?'RAY大塚主催':categories[i];
+    const pending=isCategoryPending(categories[i]);
+    return {title:categories[i],accept:e=>active(e)&&categoryValues(e).has(label),empty:pending?'準備中':'このカテゴリーのイベントはまだ登録されていません。'};
+  }
+  if(match[1]==='series'&&series[i]) return {title:series[i],accept:e=>active(e)&&tokens(e.series).includes(series[i]),empty:'この企画のイベントはまだ登録されていません。'};
+  return null;
+}
