@@ -2,7 +2,7 @@
 'use strict';
 // Assemble the approved preview into a standalone static release candidate.
 // This does not change the existing website, deploy anywhere, or remove noindex.
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const source=__dirname,output=path.join(source,'release-preview');
 const {pages,css,data,scripts}=require('./release-manifest.cjs');
 const re=new RegExp(Object.keys(pages).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
@@ -16,6 +16,9 @@ for(const [oldName,newName] of Object.entries(pages)){
 }
 for(const name of [...css,...data])files.set(name,fs.readFileSync(path.join(source,name),'utf8'));
 for(const name of scripts)files.set(name,rewrite(fs.readFileSync(path.join(source,name),'utf8')));
+// Stable content-versioned asset URLs prevent stale CSS/JS and generated data after an update.
+const versions=new Map([...files].filter(([name])=>/\.(?:js|css)$/.test(name)).map(([name,value])=>[name,crypto.createHash('sha256').update(value).digest('hex').slice(0,16)]));
+for(const [name,value] of files)if(name.endsWith('.html'))files.set(name,value.replace(/(src|href)="([^"?#]+\.(?:js|css))"/g,(match,attr,asset)=>versions.has(asset)?attr+'="'+asset+'?v='+versions.get(asset)+'"':match));
 let verified=0;
 for(const [name,value] of files){
  if(name.endsWith('.js'))new vm.Script(value,{filename:name});
