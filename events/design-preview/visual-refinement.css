@@ -175,3 +175,6 @@ dialog .other-info{border-top:0!important}
 html{scroll-padding-top:calc(var(--archive-header-height,88px) + 16px)}
 .skip:focus{position:fixed;z-index:110}
 .archive-nav-mobile[open] nav{max-height:calc(100dvh - var(--archive-header-height,88px) - 12px);overflow-y:auto;overscroll-behavior:contain}
+
+/* Statistics rows are informational, not navigation links. */
+.stat-row:not(a):hover{background:#fff;border-color:var(--archive-line);box-shadow:none}
