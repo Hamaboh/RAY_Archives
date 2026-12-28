@@ -28,6 +28,8 @@ dialog{border:1px solid #d0dada;background:#fff;color:#202526;width:min(850px,ca
 .collaboration-tools button{background:#fff;border:1px solid var(--archive-line,#d5dddd);border-radius:var(--archive-radius,4px);padding:7px 12px;font-size:12px;min-height:36px}
 .collaboration-tools button:hover{background:var(--archive-hover,#edf2f2)}
 .collaboration-directory{display:grid;gap:5px}
+.special-set-artist{font-size:21px;margin:24px 0 10px;line-height:1.5}
+.special-set-section+.special-set-section{margin-top:24px}
 .collaboration-group{min-width:0;background:#fff;border:1px solid var(--archive-line,#d5dddd);border-radius:var(--archive-radius,4px)}
 .collaboration-group>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:12px;align-items:center;min-height:44px;padding:8px 16px;cursor:pointer;list-style:none}
 .collaboration-group>summary::-webkit-details-marker{display:none}
@@ -99,6 +101,7 @@ const eventNames=value=>[...new Set(String(value??'').split(/,\s+|[，｜\n]+/).
 const collaborationHeadingOverrides={
  'category-4':[
   ['RAY｜甲斐莉乃｜大黒メロンちゃん × NaNoMoRaL','RAY × NaNoMoRaL'],
+  ['RAY｜内山結愛｜甲斐莉乃｜琴山しずく｜月日 × エイプリルブルー','RAY × エイプリルブルー'],
   ['RAY × MIGMA SHELTER × レーレ（MIGMA SHELTER）','RAY × MIGMA SHELTER'],
   ['RAY × 有馬和樹（おとぎ話） × 牛尾健太（おとぎ話）','RAY × おとぎ話'],
   ['RAY｜大黒メロンちゃん × ゆるめるモ！','RAY × ゆるめるモ！'],
@@ -151,14 +154,15 @@ function eventRowsMarkup(rows){
 }
 function renderList(){
  const root=document.querySelector('#sample-list');
- const mode=view==='category-1'?'year':view==='category-3'?'flat':['category-4','category-5'].includes(view)?'collaboration':'month';
+ const mode=['category-1','category-6'].includes(view)?'year':view==='category-3'?'flat':['category-4','category-5'].includes(view)?'collaboration':view==='category-7'?'special':'month';
  const intro=document.querySelector('.intro-note');
- if(mode!=='month')intro.textContent=(mode==='year'?'年ごとに、古い公演から出演記録をたどります。':mode==='flat'?'古い公演から出演記録をたどります。':'出演者と共演者の組み合わせを選ぶと、公演が古い順に表示されます。')+'公演の行全体を押すと、詳細が開きます。';
+ if(mode!=='month')intro.textContent=(mode==='year'?'年ごとに、古い公演から出演記録をたどります。':mode==='flat'?'古い公演から出演記録をたどります。':mode==='special'?'アーティスト・形態別に、古い公演から出演記録をたどります。':'出演者と共演者の組み合わせを選ぶと、公演が古い順に表示されます。')+'公演の行全体を押すと、詳細が開きます。';
  if(!events.length){root.textContent=collection?.empty||'該当するイベントはありません。';return;}
  if(mode==='flat'){root.innerHTML=eventRowsMarkup(events);return;}
- if(mode==='collaboration'){
-  const groups=collaborationGroups(events);
-  root.innerHTML='<div class="collaboration-tools"><button type="button" id="expand-collaborations">すべて開く</button><button type="button" id="collapse-collaborations">すべて閉じる</button></div><div class="collaboration-directory">'+groups.map(({label,rows})=>'<details class="collaboration-group"><summary><span class="collaboration-name">'+escapeHtml(label)+'</span><span class="collaboration-count">'+rows.length+'公演</span></summary><div class="collaboration-panel">'+eventRowsMarkup(rows)+'</div></details>').join('')+'</div>';
+ if(mode==='collaboration'||mode==='special'){
+  const directoryMarkup=groups=>'<div class="collaboration-directory">'+groups.map(({label,rows})=>'<details class="collaboration-group"><summary><span class="collaboration-name">'+escapeHtml(label)+'</span><span class="collaboration-count">'+rows.length+'公演</span></summary><div class="collaboration-panel">'+eventRowsMarkup(rows)+'</div></details>').join('')+'</div>';
+  const groupContent=mode==='special'?specialSetGroups(events).map(({artist,groups})=>'<section class="special-set-section"><h2 class="special-set-artist">'+escapeHtml(artist)+'</h2>'+directoryMarkup(groups)+'</section>').join(''):directoryMarkup(collaborationGroups(events));
+  root.innerHTML='<div class="collaboration-tools"><button type="button" id="expand-collaborations">すべて開く</button><button type="button" id="collapse-collaborations">すべて閉じる</button></div>'+groupContent;
   const setGroupsOpen=open=>document.querySelectorAll('.collaboration-group').forEach(group=>{group.open=open;});
   document.querySelector('#expand-collaborations').addEventListener('click',()=>setGroupsOpen(true));
   document.querySelector('#collapse-collaborations').addEventListener('click',()=>setGroupsOpen(false));
