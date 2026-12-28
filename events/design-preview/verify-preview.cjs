@@ -36,6 +36,20 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  const local=JSON.parse(JSON.stringify(classificationResult));
  for(const c of local.cases)assert.deepEqual(c.actual,c.expected,c.category);
  assert.deepEqual(local.noInference,[]);assert.deepEqual(local.multiple,[0,1]);assert.deepEqual(local.cancelled,[]);assert.deepEqual(local.postponed,[]);assert.deepEqual(local.statuses,[false,true,true]);
+ // Category-specific layouts preserve every accepted event and do not change manual flags.
+ for(const [id,mode] of [[1,'year'],[3,'flat'],[4,'collaboration'],[5,'collaboration']]){
+  const page=run('modal-preview.html','?view=category-'+id),html=page.nodes['#sample-list'].innerHTML;
+  assert.equal(count(html,/data-event="/g),page.eval('events.length'));
+  assert.equal(count(html,/class="month-heading"/g),0,'category '+id+' must have no month headings');
+  assert.equal(count(html,/id="event-year-/g),mode==='year'?page.eval('new Set(events.map(e=>e.date.slice(0,4))).size'):0);
+  if(mode==='flat')assert.equal(count(html,/class="year-heading"/g),0);
+  if(mode==='collaboration'){
+   assert.equal(count(html,/class="year-heading"/g),page.eval('collaborationGroups(events).length'));
+   assert.ok(page.eval('collaborationGroups(events).every(g=>g.rows.every((e,i)=>i===0||dateKey(g.rows[i-1].date)<=dateKey(e.date)))'));
+  }
+ }
+ assert.ok(classification.eval("collaborationGroups([{performers:'RAY',guests:'Mirror,Mirror, airattic'},{performers:'RAY',guests:'airattic, Mirror,Mirror'}]).length===1"));
+ assert.ok(classification.eval("collaborationGroups([{performers:'RAY',guests:'Mirror,Mirror, airattic'}])[0].label==='RAY × Mirror,Mirror × airattic'"));
  const legacy=classification.eval(`(()=>{
   const normalized=e=>String(e.date).replaceAll('/','-').replace(/ (\\d):/,' 0$1:').replace(' ','T').slice(0,16);
   const source=RAY_EVENT_DATA.find(e=>e.id==='E000368'),key='date-'+normalized(source);
@@ -61,6 +75,11 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  }
  const forms=run('forms-preview.html');assert.equal(count(forms.nodes['#forms-list'].innerHTML,/<h3>RAY BAND SET<\/h3>/g),1);
  const profile=run('profile-preview.html');assert.ok(profile.nodes['#profile-outfits'].innerHTML.includes('outfit-row'));assert.equal(profile.eval("field('TEST','')"),'');assert.equal(profile.eval("field('TEST','未登録')"),'');assert.ok(profile.eval("field('TEST',0)").includes('0'));
+ assert.equal(profile.eval("accountOwner('ﾐﾔﾊﾗｸﾝ／ヒニチ')"),'ﾐﾔﾊﾗｸﾝ');
+ assert.equal(profile.eval("accountOwner('江頭／Henry D. Pool')"),'江頭');
+ assert.ok(!profile.nodes['#other-account-list'].innerHTML.includes('ﾐﾔﾊﾗｸﾝ'));
+ assert.ok(!profile.nodes['#other-account-list'].innerHTML.includes('江頭'));
+ assert.ok(profile.eval('data.accounts.filter(r=>staffNameByKey.has(nameKey(r[0]).split("/")[0].trim())).every(r=>accountsByName.get(accountOwner(r[0])).some(a=>a.medium===r[1]&&a.url===r[2]))'));
  const discography=run('discography-preview.html');assert.ok(discography.eval('RAY_DISCOGRAPHY_DATA.every(r=>r.length<=13)'));
  const {schemas,mediaPublicRow}=require('./sync-preview.cjs');
  assert.deepEqual(schemas.find(s=>s[0]==='メディア情報'),['メディア情報','A:G',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL']]);
