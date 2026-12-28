@@ -147,6 +147,20 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  for(const name of ['profile','forms','songs','limited','lineup-songs','home','music']){
  const p=run(name+'-preview.html');for(const v of Object.values(p.nodes))assert.ok(!v.innerHTML.includes('未登録'),name);
  }
+ const limited=run('limited-preview.html');
+ assert.equal(count(limited.nodes['#record-list'].innerHTML,/data-record="/g),limited.eval('rows.filter(r=>String(r[3]??"").trim()).length'));
+ assert.equal(limited.eval('rows.length'),limited.eval('RAY_LIMITED_DATA.filter(r=>!isRepertoireException(r)).length'));
+ assert.ok(limited.eval("isRepertoireException(['','','','test（T.M.P Remix）'])"));
+ assert.ok(limited.eval("isRepertoireException(['','','','maboroshi（ピューパ!! cover Produced by RAY）'])"));
+ assert.ok(!limited.eval("isRepertoireException(['','','','test（other Remix）'])"));
+ assert.ok(!limited.nodes['#record-list'].innerHTML.includes('T.M.P Remix'));
+ const statMenu=run('statistics-preview.html'),setlistStats=run('statistics-preview.html','?view=setlist'),legacyStats=run('statistics-preview.html','?view=count&artist=RAY');
+ assert.ok(statMenu.nodes['#statistics-content'].innerHTML.includes('statistics-preview.html?view=setlist'));
+ assert.ok(!statMenu.nodes['#statistics-content'].innerHTML.includes('全期間の楽曲別披露回数'));
+ assert.ok(setlistStats.nodes['#statistics-content'].innerHTML.includes('全期間の楽曲別披露回数'));
+ assert.ok(legacyStats.nodes['#statistics-content'].innerHTML.includes('statistics-preview.html?view=setlist'));
+ assert.ok(count(legacyStats.nodes['#statistics-content'].innerHTML,/class="stat-row"/g)>0);
+ for(const [file,phrase] of [['songs-preview.html','裏RAY企画（2023/12/17）'],['limited-preview.html','共演者とのコラボレーション'],['music-preview.html','初披露日'],['lineup-songs-preview.html','比較できる一覧表'],['index.html','個展開催']])assert.ok(fs.readFileSync(file,'utf8').includes(phrase));
  const repertoire=run('songs-preview.html');
  assert.equal(count(repertoire.nodes['#song-list'].innerHTML,/data-song="/g),repertoire.eval('songRows.length'));
  const songSections=repertoire.nodes['#song-list'].innerHTML.split('<section class="content-section">').slice(1);
