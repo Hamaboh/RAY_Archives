@@ -67,6 +67,7 @@ function normalizeSpecialSetNames(value){
  let prior;
  do{prior=text;text=text.replace(/（[^（）()]*）|\([^（）()]*\)/g,'');}while(text!==prior);
  return [...new Set(text.split(/[,，、｜／]+|\s+\/\s+/).map(v=>v.trim()).filter(Boolean).map(name=>{
+  if(name==='RAYPHEX TWIN')return 'RAYPHEX TWIN（RAY IDM SET）';
   if(name==='月海まお NOISE SET')return '月海まお NOISE SET／Noise(BoB).';
   if(name==='DJ紬実詩'||name==='DJ酸辣湯麺')return 'DJ紬実詩／DJ酸辣湯麺';
   return name;
