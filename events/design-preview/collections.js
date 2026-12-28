@@ -103,3 +103,33 @@ function specialSetGroups(rows){
  }
  return [...specialSetArtistOrder,'分類確認待ち'].filter(artist=>artists.has(artist)).map(artist=>({artist,groups:[...artists.get(artist).values()]}));
 }
+
+// Extract only explicitly designated public markers, not the underlying notes.
+function parseReleaseNotes(value){
+ return [...new Set([...String(value??'').matchAll(/【リリース音源】([^【\r\n]*)/g)].map(m=>m[1].trim()).filter(Boolean))];
+}
+function parseFeedbackNotes(value){
+ return [...new Set([...String(value??'').matchAll(/【Total Feedback】(ライブ|トーク)(?=\s|【|$)/g)].map(m=>m[1]))];
+}
+function groupedByLabels(rows,labels,order=[]){
+ const groups=new Map();
+ for(const event of rows)for(const label of new Set(labels(event))){
+  if(!groups.has(label))groups.set(label,[]);
+  groups.get(label).push(event);
+ }
+ return [...groups].sort(([a],[b])=>(order.indexOf(a)<0?Infinity:order.indexOf(a))-(order.indexOf(b)<0?Infinity:order.indexOf(b))).map(([label,rows])=>({label,rows}));
+}
+const ikeshibuLabels=['イケシブ×RAY presents「アイドル楽曲クリエイターの足元」','イケシブ presents「シューゲイズ・ギターサウンド・ガイドライン」','イケシブ×琴山しずく「Re:テクノガール」','都商会×イケシブ presents「ROCK酒 ポップアップストア」','その他'];
+function ikeshibuGroup(e){
+ if(e.title.includes('アイドル楽曲クリエイターの足元'))return ikeshibuLabels[0];
+ if(/シューゲイズ・ギターサウ(?:ン)?ド・ガイドライン/.test(e.title))return ikeshibuLabels[1];
+ if(e.title.includes('Re:テクノガール'))return ikeshibuLabels[2];
+ if(e.title.includes('ROCK酒'))return ikeshibuLabels[3];
+ return ikeshibuLabels[4];
+}
+const noMyWayLabels=['RAY×BELLRING少女ハート SPLIT TOUR NO MY WAY','RAY×BELLRING少女ハート主催対バン NO MY WAY //Another Axis','ベルRAYセッション／ベルRAYラジオ'];
+function noMyWayGroup(e){
+ if(/Another Axis/i.test(e.title))return noMyWayLabels[1];
+ if(/SPLIT TOUR.*NO MY WAY/i.test(e.title))return noMyWayLabels[0];
+ return noMyWayLabels[2];
+}

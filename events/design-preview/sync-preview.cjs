@@ -9,6 +9,8 @@ const validCategories=new Set(vm.runInContext("['主催','RAY大塚主催',...ca
 const validSeries=new Set(vm.runInContext('series',classification));
 const classificationTokens=vm.runInContext('tokens',classification);
 const parseSpecialSetNotes=vm.runInContext('parseSpecialSetNotes',classification);
+const parseReleaseNotes=vm.runInContext('parseReleaseNotes',classification);
+const parseFeedbackNotes=vm.runInContext('parseFeedbackNotes',classification);
 function validateFlags(value,allowed,where){
  for(const token of classificationTokens(value))if(!allowed.has(token))throw Error('Unknown classification label at '+where+': '+token);
 }
@@ -16,7 +18,7 @@ const spreadsheet=process.env.RAY_ARCHIVES_SPREADSHEET_ID;
 const schemas=[
  ['プロフィール','A:G',['名前','なまえ','種別','活動開始日','活動終了日','生年月日','出身地']],
  ['アカウント','A:C',['名前','媒体','URL']],['体制','A:F',['活動開始日','活動終了日','活動期間','体制（非公式）','メンバー（五十音順）','詳細']],['衣装','A:C',['衣装披露日','衣装名','URL']],['活動形態','A:D',['初演日','アーティスト名','活動形態名','メンバー']],['お知らせ','A:C',['発信日','お知らせ','URL']],
- ['イベント出演情報','A:M',['イベントID','延期','中止','開演日時','公演名','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL','備考']],['イベント出演情報','N:O',['カテゴリー','企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
+ ['イベント出演情報','A:N',['イベントID','延期','中止','開演日時','公演名','国・都道府県','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL','備考']],['イベント出演情報','O:P',['カテゴリー','企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
  ['オリジナル楽曲','A:K',['初披露日','楽曲名','アーティスト名','披露形態','種別','原曲アーティスト','作詞','作曲','編曲','振付','アレンジver.']],['限定披露','A:E',['開演日時','出演者','形態','楽曲名','原曲アーティスト']],['体制別披露楽曲（RAY）','A:Z',null],
  ['ディスコグラフィー','A:M',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','AppleMusic','Spotify','OTOTOY','URL','購入特典']],['メディア情報','A:G',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL']],['グッズ情報','A:H',['発売日（物販・店舗）','発売日（オンライン）','グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト']],['グッズ情報','J:J',['発売開始イベント']],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
 ];
@@ -43,10 +45,11 @@ function build(payload){
   const r=data[6][i],c=data[7][i]||[],id=text(r[0]),title=text(r[4]);
   if(!id&&!title){if(r.slice(3).some(v=>text(v).trim())||nonblank(c))throw Error('Unidentified event row '+(i+1));continue;}
   if(!/^E\d+$/.test(id)||!title||ids.has(id))throw Error('Missing or duplicate event ID/title at row '+(i+1)+': '+id);
-  validateFlags(c[0],validCategories,'N'+(i+1));validateFlags(c[1],validSeries,'O'+(i+1));
+  validateFlags(c[0],validCategories,'O'+(i+1));validateFlags(c[1],validSeries,'P'+(i+1));
   const date=day(r[3]);if(!/^\d{4}\/\d{2}\/\d{2} \d{1,2}:\d{2}(?::\d{2})?$/.test(date))throw Error('Invalid event date: '+id);
-  const e={id,postponed:bool(r[1],id),cancelled:bool(r[2],id),date,title,venue:text(r[5]),benefit:text(r[6]),price:text(r[7]),performers:text(r[8]),outfit:text(r[9]),guests:text(r[10]),url:text(r[11]),category:text(c[0]),series:text(c[1]),tracks:[]};
-  const specialSets=parseSpecialSetNotes(r[12]);if(specialSets.length)e.specialSets=Array.from(specialSets);
+  const e={id,postponed:bool(r[1],id),cancelled:bool(r[2],id),date,title,region:text(r[5]).trim(),venue:text(r[6]),benefit:text(r[7]),price:text(r[8]),performers:text(r[9]),outfit:text(r[10]),guests:text(r[11]),url:text(r[12]),category:text(c[0]),series:text(c[1]),tracks:[]};
+  const specialSets=parseSpecialSetNotes(r[13]);if(specialSets.length)e.specialSets=Array.from(specialSets);
+  const releaseTitles=Array.from(parseReleaseNotes(r[13])),totalFeedbackTypes=Array.from(parseFeedbackNotes(r[13]));if(releaseTitles.length)e.releaseTitles=releaseTitles;if(totalFeedbackTypes.length)e.totalFeedbackTypes=totalFeedbackTypes;
   events.push(e);ids.set(id,e);
  }
  for(let i=data[6].length;i<data[7].length;i++)if(nonblank(data[7][i]))throw Error('Classification without event ID at row '+(i+1));

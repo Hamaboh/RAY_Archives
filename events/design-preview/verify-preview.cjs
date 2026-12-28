@@ -75,6 +75,32 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.equal(count(specialHtml,/data-event="/g),special.eval('events.reduce((n,e)=>n+Math.max(1,new Set(e.specialSets||[]).size),0)'));
  assert.equal(count(specialHtml,/<details class="collaboration-group">/g),special.eval('specialSetGroups(events).reduce((n,a)=>n+a.groups.length,0)'));
  assert.ok(special.eval('specialSetGroups(events).flatMap(a=>a.groups).every(g=>g.rows.every((e,i)=>i===0||dateKey(g.rows[i-1].date)<=dateKey(e.date)))'));
+
+ // Event-list view rules, public marker extraction, and preservation across grouping.
+ for(let i=0;i<=20;i++){
+  if(i===19||i===1)continue;
+  const page=run('modal-preview.html','?view=series-'+i),html=page.nodes['#sample-list'].innerHTML;
+  assert.equal(count(html,/data-event="/g),page.eval('events.length'),'series '+i);
+  assert.equal(count(html,/class="month-heading"/g),0);
+  if(i!==3)assert.equal(count(html,/id="event-year-/g),0);
+ }
+ for(const search of ['?view=category-12&mode=year','?view=category-12&mode=region','?view=series-1&mode=live','?view=series-1&mode=talk']){
+  const page=run('modal-preview.html',search),html=page.nodes['#sample-list'].innerHTML;
+  assert.ok(html.includes('class="event-view-switch"'));
+  assert.equal(count(html,/aria-current="true"/g),1);
+  assert.equal(count(html,/data-event="/g),page.eval('events.length'));
+  assert.equal(count(html,/class="month-heading"/g),0);
+ }
+ assert.ok(classification.eval("JSON.stringify(parseReleaseNotes('【リリース音源】A（B）\\n【リリース音源】C\\n【その他】private'))===JSON.stringify(['A（B）','C'])"));
+ assert.ok(classification.eval("JSON.stringify(parseFeedbackNotes('【Total Feedback】ライブ\\n【Total Feedback】トーク'))===JSON.stringify(['ライブ','トーク'])"));
+ assert.ok(classification.eval("eventSubtitle({performers:'内山結愛',guests:'大坪ケムタ, 中村ソゼ（めろん畑a go go）'},'series-7')==='内山結愛 × 中村ソゼ（めろん畑a go go）'"));
+ assert.ok(classification.eval("eventSubtitle({performers:'RAY, 内山結愛',guests:'airattic, A（airattic）'},'series-6')==='RAY × airattic'"));
+ assert.ok(classification.eval("JSON.stringify(eventNames('A（B, C）, Mirror,Mirror, D,'))===JSON.stringify(['A（B, C）','Mirror,Mirror','D'])"));
+ assert.ok(classification.eval("noMyWayGroup({title:'NO MY WAY //Another axis'})===noMyWayLabels[1]"));
+ assert.ok(classification.eval("ikeshibuGroup({title:'シューゲイズ・ギターサウド・ガイドライン'})===ikeshibuLabels[1]"));
+ const releases=run('modal-preview.html','?view=category-8');
+ assert.equal(count(releases.nodes['#sample-list'].innerHTML,/data-event="/g),releases.eval('events.reduce((n,e)=>n+Math.max(1,new Set(e.releaseTitles||[]).size),0)'));
+
  // Group setlists by the registered performance type, regardless of the artist or form.
  const moment=classification.eval(`RAY_EVENT_DATA.find(e=>e.title==='RAY2周年ワンマンライブ「moment」'&&e.date.startsWith('2021/07/03'))`);
  assert.ok(moment);
