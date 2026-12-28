@@ -29,7 +29,7 @@ const discographyPublicRow=r=>[...Array.from({length:8},(_,i)=>text(r[i])),'',''
 const mediaPublicRow=r=>[r[0],r[1],r[2],r[4],r[5],r[6],r[3]].map(text);
 // Fail closed: only categories explicitly approved by the site owner may be exported.
 // Add exact spreadsheet category names here when the owner approves their publication.
-const PUBLIC_MEDIA_CATEGORIES=Object.freeze([]);
+const PUBLIC_MEDIA_CATEGORIES=Object.freeze(["#内山結愛一日一アルバム","#ライヴコット","ライブ動画","Official Music Video, 音源 など","ワンマンライブ解説","名盤ディスクレビューnote"]);
 function approvedMediaCategories(value,allowed){
  const input=text(value).trim(),tokens=[];let token='',quoted=false;
  for(let i=0;i<input.length;i++){
