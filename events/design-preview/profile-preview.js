@@ -1,9 +1,18 @@
 'use strict';
 const data=RAY_PROFILE_DATA;
 const accountsByName=new Map();
+// The account sheet may use a staff member's combined name / alias.
+const nameKey=name=>String(name??'').normalize('NFKC').trim();
+const staffNameByKey=new Map(data.profiles.filter(r=>r[2]==='運営・スタッフ').map(r=>[nameKey(r[0]),r[0]]));
+function accountOwner(name){
+ const normalized=nameKey(name);
+ return staffNameByKey.get(normalized)||staffNameByKey.get(normalized.split('/')[0].trim())||name;
+}
 for(const [name,medium,url] of data.accounts){
- if(!accountsByName.has(name))accountsByName.set(name,[]);
- accountsByName.get(name).push({medium,url});
+ const owner=accountOwner(name);
+ if(!accountsByName.has(owner))accountsByName.set(owner,[]);
+ const links=accountsByName.get(owner);
+ if(!links.some(link=>link.medium===medium&&link.url===url))links.push({medium,url});
 }
 const accountsMarkup=name=>(accountsByName.get(name)||[]).map(({medium,url})=>safeLink(url,medium)).join('');
 function profileCard(row){
