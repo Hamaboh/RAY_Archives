@@ -177,14 +177,26 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.deepEqual(discographyPublicRow(['date','title','artist','type','label','distribution','price','tracks','https://example.com/stream','https://example.com/info','bonus','private-note']),['date','title','artist','type','label','distribution','price','tracks','','','https://example.com/stream','https://example.com/info','bonus']);
  assert.deepEqual(discographyPublicRow(['date','title']),['date','title','','','','','','','','','','','']);
  const discography=run('discography-preview.html');assert.ok(discography.eval('RAY_DISCOGRAPHY_DATA.every(r=>r.length<=13)'));
- const {schemas,mediaPublicRow}=require('./sync-preview.cjs');
+ const {schemas,mediaPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES}=require('./sync-preview.cjs');
  assert.deepEqual(schemas.find(s=>s[0]==='メディア情報'),['メディア情報','A:G',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL']]);
  assert.deepEqual(mediaPublicRow(['date','title','medium','category','account','artist','url','not-public']),['date','title','medium','account','artist','url','category']);
  assert.deepEqual(mediaPublicRow(['date','title','medium']),['date','title','medium','','','','']);
  const media=run('media-preview.html');assert.ok(media.eval('RAY_MEDIA_DATA.every(r=>r.length<=7)'));
  const menu=media.nodes['#record-list'].innerHTML;
  assert.ok(!menu.includes('すべてのメディア情報'));assert.ok(!menu.includes('アーティスト別に見る'));assert.ok(!menu.includes('発信年別に見る'));
- assert.ok(menu.includes('<h2>RAY</h2>'));assert.ok(menu.includes('<h2>春音友希</h2>'));assert.ok(menu.includes('<h2>大黒メロンちゃん</h2>'));assert.ok(menu.includes('<h2>ねりね</h2>'));
+ const sample=['date','title','medium','account','RAY','https://example.com','公開, 非公開, "Official Music Video, 音源 など"'];
+ assert.deepEqual(filterPublicMediaRows([sample],[]),[]);
+ assert.deepEqual(filterPublicMediaRows([sample],['公開','Official Music Video, 音源 など']),[[...sample.slice(0,6),'公開, "Official Music Video, 音源 など"']]);
+ assert.deepEqual(filterPublicMediaRows([[...sample.slice(0,6),'']],['その他']),[]);
+ assert.deepEqual(filterPublicMediaRows([[...sample.slice(0,6),'"公開']],['公開']),[]);
+ const publishedRows=JSON.parse(media.eval('JSON.stringify(rows)'));
+ assert.deepEqual(filterPublicMediaRows(publishedRows,PUBLIC_MEDIA_CATEGORIES),publishedRows);
+ if(!publishedRows.length){
+  assert.ok(menu.includes('公開準備中'));
+  for(const query of ['?view=all','?view=category&artist=RAY&key=その他','?view=artist&key=RAY','?view=year&key=2025']){
+   const hidden=run('media-preview.html',query);assert.equal(count(hidden.nodes['#record-list'].innerHTML,/data-record="/g),0);assert.ok(hidden.nodes['#record-list'].innerHTML.includes('公開準備中'));
+  }
+ }
  const parsed=media.eval(`JSON.stringify([
  mediaCategories(''),mediaCategories('配信（ライブ）, 配信（トーク）'),
  mediaCategories('"Official Music Video, 音源 など"'),mediaCategories('その他'),mediaCategories('ライブ動画, ライブ動画'),
@@ -204,6 +216,11 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.equal(count(mediaOther.nodes['#record-list'].innerHTML,/data-record="/g),mediaOther.eval('rows.filter(row=>rowArtists(row).includes("RAY")&&mediaCategories(row[6]).includes("その他")).length'));
  const mediaYear=run('media-preview.html','?view=year&key=2025');assert.equal(count(mediaYear.nodes['#record-list'].innerHTML,/data-record="/g),mediaYear.eval('rows.filter(r=>dateKey(r[0]).startsWith("2025/")).length'));
  const mediaGroup=run('media-preview.html','?view=medium-group&key=video');assert.equal(count(mediaGroup.nodes['#record-list'].innerHTML,/data-record="/g),mediaGroup.eval('rows.filter(r=>matchesMedium(r,groupsById.get("video"))).length'));
+ assert.equal(discography.eval("releaseLinkLabel('https://open.spotify.com/album/test','配信・音源')"),'サブスクリプション（Spotify）');
+ assert.equal(discography.eval("releaseLinkLabel('https://linkco.re/example','配信・音源')"),'サブスクリプション（Tunecore）');
+ assert.equal(discography.eval("releaseLinkLabel('https://tunecore.co.jp/example','配信・音源')"),'サブスクリプション（Tunecore）');
+ assert.ok(fs.readFileSync('discography-preview.html','utf8').includes('音源購入特典'));
+ assert.ok(fs.readFileSync('songs-preview.html','utf8').includes('裏RAY企画'));
  const releaseHtml=discography.nodes['#record-list'].innerHTML;
  assert.equal(count(releaseHtml,/data-record="/g),discography.eval('rows.length'));
  assert.equal(count(releaseHtml,/<span class="release-label"><span class="mobile-label">レーベル名<\/span>/g),discography.eval('rows.filter(r=>present(r[4])).length'));
