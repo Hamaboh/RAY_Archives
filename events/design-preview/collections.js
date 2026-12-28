@@ -106,10 +106,10 @@ function specialSetGroups(rows){
 
 // Extract only explicitly designated public markers, not the underlying notes.
 function parseReleaseNotes(value){
- return [...new Set([...String(value??'').matchAll(/【リリース音源】([^【\r\n]*)/g)].map(m=>m[1].trim()).filter(Boolean))];
+ return [...new Set([...String(value??'').matchAll(/【リリース音源】([^【\r\n]*)/g)].map(m=>m[1].trim().replace(/[,，、]+\s*$/,'').trim()).filter(Boolean))];
 }
 function parseFeedbackNotes(value){
- return [...new Set([...String(value??'').matchAll(/【Total Feedback】(ライブ|トーク)(?=\s|【|$)/g)].map(m=>m[1]))];
+ return [...new Set([...String(value??'').matchAll(/【Total Feedback】(ライブ|トーク)(?=\s|[,，、]|【|$)/g)].map(m=>m[1]))];
 }
 function groupedByLabels(rows,labels,order=[]){
  const groups=new Map();
