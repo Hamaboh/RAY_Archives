@@ -124,7 +124,7 @@ function ikeshibuGroup(e){
  if(e.title.includes('アイドル楽曲クリエイターの足元'))return ikeshibuLabels[0];
  if(/シューゲイズ・ギターサウ(?:ン)?ド・ガイドライン/.test(e.title))return ikeshibuLabels[1];
  if(e.title.includes('Re:テクノガール'))return ikeshibuLabels[2];
- if(e.title.includes('ROCK酒'))return ikeshibuLabels[3];
+ if(e.title.includes('ROCK酒')||e.title.includes('SHOEGAZE BEER'))return ikeshibuLabels[3];
  return ikeshibuLabels[4];
 }
 const noMyWayLabels=['RAY×BELLRING少女ハート SPLIT TOUR NO MY WAY','RAY×BELLRING少女ハート主催対バン NO MY WAY //Another Axis','ベルRAYセッション／ベルRAYラジオ'];
