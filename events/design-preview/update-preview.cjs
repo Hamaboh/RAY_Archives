@@ -45,7 +45,13 @@ function main(){
   const counts=generated.map(name=>({dataset:name,before:length(loadData(source,name)),after:length(loadData(stage,name))}));
   console.log(JSON.stringify({eventChanges:{added:changes.added.length,removed:changes.removed.length,changed:changes.changed.length},removedEventIds:changes.removed,counts},null,2));
   if(!apply){console.log('CHECK OK — source data and local release unchanged.');return;}
-  if(!allowRemovals&&(changes.removed.length||counts.some(x=>x.dataset!=='media-data.js'&&x.after<x.before)))throw Error('Data removal detected. Review the summary, then use --allow-removals only if intentional.');
+  // The approved repertoire exclusions are no longer part of the limited-performance dataset.
+  // Compare only in-scope rows so intentional exclusions cannot mask other data losses.
+  const limitedInScope=dir=>loadData(dir,'limited-data.js').filter(row=>{
+   const title=String(row[3]??'').normalize('NFKC').trim();
+   return !/T\s*\.\s*M\s*\.\s*P\s*\.?\s*Remix/i.test(title)&&title!=='maboroshi(ピューパ!! cover Produced by RAY)';
+  }).length;
+  if(!allowRemovals&&(changes.removed.length||counts.some(x=>x.dataset==='limited-data.js'?limitedInScope(stage)<limitedInScope(source):x.dataset!=='media-data.js'&&x.after<x.before)))throw Error('Data removal detected. Review the summary, then use --allow-removals only if intentional.');
   const files=[...generated,...fs.readdirSync(path.join(stage,'release-preview')).map(n=>path.join('release-preview',n))];
   const modified=[];
   fs.mkdirSync(path.join(source,'release-preview'),{recursive:true});
