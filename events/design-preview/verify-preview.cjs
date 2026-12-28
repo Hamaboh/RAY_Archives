@@ -44,7 +44,11 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
   assert.equal(count(html,/id="event-year-/g),mode==='year'?page.eval('new Set(events.map(e=>e.date.slice(0,4))).size'):0);
   if(mode==='flat')assert.equal(count(html,/class="year-heading"/g),0);
   if(mode==='collaboration'){
-   assert.equal(count(html,/class="year-heading"/g),page.eval('collaborationGroups(events).length'));
+   assert.equal(count(html,/<details class="collaboration-group">/g),page.eval('collaborationGroups(events).length'));
+   assert.equal(count(html,/<details class="collaboration-group" open/g),0);
+   assert.equal(count(html,/class="collaboration-count"/g),page.eval('collaborationGroups(events).length'));
+   assert.equal([...html.matchAll(/class="collaboration-count">(\d+)公演/g)].reduce((sum,m)=>sum+Number(m[1]),0),page.eval('events.length'));
+   assert.ok(html.includes('id="expand-collaborations"')&&html.includes('id="collapse-collaborations"'));
    assert.ok(page.eval('collaborationGroups(events).every(g=>g.rows.every((e,i)=>i===0||dateKey(g.rows[i-1].date)<=dateKey(e.date)))'));
   }
  }
