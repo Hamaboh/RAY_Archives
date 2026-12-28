@@ -98,6 +98,11 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.ok(classification.eval("JSON.stringify(eventNames('A（B, C）, Mirror,Mirror, D,'))===JSON.stringify(['A（B, C）','Mirror,Mirror','D'])"));
  assert.ok(classification.eval("noMyWayGroup({title:'NO MY WAY //Another axis'})===noMyWayLabels[1]"));
  assert.ok(classification.eval("ikeshibuGroup({title:'シューゲイズ・ギターサウド・ガイドライン'})===ikeshibuLabels[1]"));
+ assert.ok(classification.eval("ikeshibuGroup({title:'RAY×イケシブ presents「SHOEGAZE BEER」リリース記念スペシャル・インストアイベント'})===ikeshibuLabels[3]"));
+ const formMarkup=classification.eval(`setlistMarkup([{artist:'RAY',form:'RAY',type:'本編',order:'1',song:'A'},{artist:'RAY',form:'RAY BAND SET',type:'本編',order:'2',song:'B'},{artist:'琴山しずく',form:'琴山しずく弾き語り',type:'本編',order:'3',song:'C'}])`);
+ assert.equal(count(formMarkup,/class="track-artist"/g),3);
+ assert.ok(formMarkup.includes('class="track-artist">RAY BAND SET</span>')&&formMarkup.includes('class="track-artist">琴山しずく弾き語り</span>'));
+ assert.ok(!classification.eval(`setlistMarkup([{artist:'RAY',form:'RAY',type:'本編',order:'1',song:'A'}])`).includes('class="track-artist"'));
  const releases=run('modal-preview.html','?view=category-8');
  assert.equal(count(releases.nodes['#sample-list'].innerHTML,/data-event="/g),releases.eval('events.reduce((n,e)=>n+Math.max(1,new Set(e.releaseTitles||[]).size),0)'));
 
