@@ -17,6 +17,11 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
 (async()=>{
  let files=0,links=0;for(const f of fs.readdirSync('.')){if(f.endsWith('.js')||f.endsWith('.cjs')){new vm.Script(fs.readFileSync(f,'utf8').replace(/^#!.*\n/,''),{filename:f});files++;}if(!f.endsWith('.html'))continue;const h=fs.readFileSync(f,'utf8');for(const [,dest] of h.matchAll(/(?:href|src)="([^"#?]+)(?:[^"\n]*)"/g)){if(/^(https?:|mailto:|data:|javascript:)/.test(dest)||dest.includes('${')||dest.includes("'"))continue;assert.ok(fs.existsSync(dest),f+': '+dest);links++;}}
  const stats=run('statistics-preview.html');const summary=stats.eval(`({events:RAY_EVENT_DATA.length,tracks:RAY_EVENT_DATA.reduce((s,e)=>s+e.tracks.length,0),total:entries.length,ray:entries.filter(x=>x.artist==='RAY').length,artists:artists.length,over:entries.filter(x=>x.song==='Overture').length,rayOver:entries.filter(x=>x.artist==='RAY'&&x.song==='Overture').length,unassigned:entries.filter(x=>x.artist==='RAY'&&statLineup(x.event,x.track)<0).length,lineupCounts:lineups.map((l,i)=>entries.filter(x=>statLineup(x.event,x.track)===i).length),excludedNonMusic:entries.filter(x=>/^(?:SE|MC)$/i.test(x.song)||/^DJ/i.test(x.track.form)).length,allIds:new Set(RAY_EVENT_DATA.map(e=>e.id)).size})`);
+ assert.ok(stats.eval('entries.every(x=>repertoireTitles.has(x.song))'));
+ assert.deepEqual(JSON.parse(stats.eval(`JSON.stringify((()=>{
+  const song=RAY_SONG_DATA.find(r=>r[1]==='Overture')[1], track={artist:'RAY',song,form:'RAY'};
+  return collectStatEntries([{tracks:[track,{...track},{...track,song:'__NOT_IN_REPERTOIRE__'}]}]).map(x=>x.song);
+ })())`)),['Overture','Overture']);
  assert.equal(summary.excludedNonMusic,0);assert.ok(summary.over>0);assert.equal(summary.events,summary.allIds);assert.equal(summary.lineupCounts.reduce((a,b)=>a+b,0)+summary.unassigned,summary.ray);assert.equal(summary.unassigned,0);
  const overture=run('modal-preview.html','?view=song&artist=RAY&song=Overture');assert.ok(overture.eval('events.length')>0);assert.equal(overture.eval("events.reduce((n,e)=>n+e.tracks.filter(t=>statMatches(e,t,'RAY','Overture')).length,0)"),summary.rayOver);
  // Manual category/series entry: no title-based inference; only explicitly agreed display inclusions.
@@ -125,6 +130,9 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  const index=run('index.html');assert.ok(index.nodes['#years'].innerHTML.includes('year-2026'));assert.equal(count(index.nodes['#lineup-links'].innerHTML,/data-collection=/g),summary.lineupCounts.length);
  const pending=classification.eval('categories.filter(isCategoryPending).length');assert.equal(count(index.nodes['#category-links'].innerHTML,/class="directory-status"/g),pending);
  assert.ok(index.nodes['#series-links'].innerHTML.includes('GLOWING UP!!'));
+ assert.ok(index.nodes['#series-links'].innerHTML.endsWith('<span>その他重要イベント</span></a>'));
+ assert.ok(index.nodes['#series-links'].innerHTML.includes('view=series-19'));
+ assert.ok(fs.readFileSync('index.html','utf8').includes('カテゴリー別や企画別のイベント一覧は今後も追加予定'));
  const shared=run('modal-preview.html','?view=event&id=E000368&event=E000368');assert.equal(shared.nodes['#event-dialog'].open,true);assert.ok(shared.nodes['#modal-content'].innerHTML.includes('白川さやか卒業公演'));await shared.nodes['#share-event'].events.click();assert.ok(shared.ctx.copied.includes('event=E000368'));shared.nodes['#close-modal'].events.click();assert.equal(shared.nodes['#event-dialog'].open,false);assert.ok(!new URL(shared.location.href).searchParams.has('event'));
  const listed=run('modal-preview.html','?view=year-2021');listed.eval("openEvent(eventsById.get('E000368'),document.querySelector('button[data-event=E000368]'))");assert.ok(listed.nodes['#event-dialog'].open);assert.equal(new URL(listed.location.href).searchParams.get('event'),'E000368');listed.history.back();assert.equal(listed.nodes['#event-dialog'].open,false);assert.equal(listed.window.scrollY,200);listed.history.forward();assert.equal(listed.nodes['#event-dialog'].open,true);listed.nodes['#close-modal'].events.click();assert.equal(listed.nodes['#event-dialog'].open,false);assert.equal(new URL(listed.location.href).searchParams.get('view'),'year-2021');assert.ok(!new URL(listed.location.href).searchParams.has('event'));
  assert.ok(!shared.nodes['#modal-content'].innerHTML.includes('未登録'));
@@ -172,7 +180,7 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  for(const a of desiredArtists){
   const countPage=run('statistics-preview.html','?view=count&artist='+encodeURIComponent(a));
   const lastPage=run('statistics-preview.html','?view=last&artist='+encodeURIComponent(a));
-  const expected=countPage.eval("RAY_EVENT_DATA.reduce((n,e)=>n+e.tracks.filter(t=>statEligible(e,t)&&statArtist(t.artist).split('｜').includes(artist)).length,0)");
+  const expected=countPage.eval("RAY_EVENT_DATA.reduce((n,e)=>n+e.tracks.filter(t=>statEligible(e,t)&&RAY_SONG_DATA.some(r=>statSong(r[1])===statSong(t.song))&&statArtist(t.artist).split('｜').includes(artist)).length,0)");
   assert.equal(countPage.eval('entries.filter(x=>x.artist===artist).length'),expected);
   assert.equal(lastPage.eval('entries.filter(x=>x.artist===artist).length'),expected);
   assert.ok([...lastPage.nodes['#statistics-content'].innerHTML.matchAll(/<time>(.*?)<\/time>/g)].map(m=>m[1]).every((d,i,arr)=>i===0||arr[i-1]>=d));
@@ -207,6 +215,8 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  }
  assert.ok(!profile.nodes['#other-account-list'].innerHTML.includes('ﾐﾔﾊﾗｸﾝ'));
  assert.ok(!profile.nodes['#other-account-list'].innerHTML.includes('江頭'));
+ assert.ok(!profile.nodes['#other-account-list'].innerHTML.includes('のうまらいず'));
+ assert.equal(profile.nodes['#noumaraizu-account-list'].innerHTML.includes('Twitter/X'),profile.eval('accountsByName.has("のうまらいず")'));
  assert.ok(profile.eval('data.accounts.filter(r=>staffNameByBase.has(nameKey(r[0]).split("/")[0].trim())).every(r=>accountsByName.get(accountOwner(r[0])).some(a=>a.medium===r[1]&&a.url===r[2]))'));
  const {discographyPublicRow}=require('./sync-preview.cjs');
  assert.deepEqual(discographyPublicRow(['date','title','artist','type','label','distribution','price','tracks','https://example.com/stream','https://example.com/info','bonus','private-note']),['date','title','artist','type','label','distribution','price','tracks','','','https://example.com/stream','https://example.com/info','bonus']);
@@ -224,6 +234,8 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.deepEqual(filterPublicMediaRows([sample],['公開','Official Music Video, 音源 など']),[[...sample.slice(0,6),'公開, "Official Music Video, 音源 など"']]);
  assert.deepEqual(filterPublicMediaRows([[...sample.slice(0,6),'']],['その他']),[]);
  assert.deepEqual(filterPublicMediaRows([[...sample.slice(0,6),'"公開']],['公開']),[]);
+ assert.deepEqual(PUBLIC_MEDIA_CATEGORIES,['#内山結愛一日一アルバム','#ライヴコット','ライブ動画','Official Music Video, 音源 など','ワンマンライブ解説','名盤ディスクレビューnote']);
+ assert.deepEqual(filterPublicMediaRows([[...sample.slice(0,6),'非公開, "#ライヴコット"']],PUBLIC_MEDIA_CATEGORIES),[[...sample.slice(0,6),'#ライヴコット']]);
  const publishedRows=JSON.parse(media.eval('JSON.stringify(rows)'));
  assert.deepEqual(filterPublicMediaRows(publishedRows,PUBLIC_MEDIA_CATEGORIES),publishedRows);
  if(!publishedRows.length){
