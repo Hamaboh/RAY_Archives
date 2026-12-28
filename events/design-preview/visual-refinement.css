@@ -148,3 +148,23 @@ body[data-layout=cards] .intro-description{margin:0}
 .outfit-row h3{grid-column:2}
 .outfit-row .account-links{grid-column:3}
 @media(min-width:761px){.data-head.release-row,.data-row.release-row{grid-template-columns:140px minmax(0,1fr)}}
+
+/* Provider-owned, responsive embed area; keep list and modal structure intact. */
+.external-embed{display:block;min-width:0;max-width:100%;width:100%;flex:1 0 100%;margin:8px 0 0}
+.external-embed-content{width:100%;max-width:550px;margin:0 auto 10px;min-width:0}
+.external-embed-content:empty{margin:0}
+.external-embed-content iframe{display:block;max-width:100%;border:0}
+.external-embed-iframe,.external-embed-content iframe:not([id^="twitter-widget"]){width:100%}
+.external-embed-video,.external-embed[data-provider="youtube"] iframe{width:100%;height:auto;aspect-ratio:16/9}
+.external-embed-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px}
+.external-embed-button{font:inherit;cursor:pointer;background:transparent;color:inherit;border:1px solid var(--archive-border,#555);border-radius:4px;min-height:40px;padding:7px 12px}
+.external-embed-status{font-size:12px;color:var(--archive-muted,#aaa);flex-basis:100%}
+.external-embed [hidden]{display:none!important}
+.outfit-row .external-embed{margin:0}.outfit-row .external-embed-actions{justify-content:flex-end}
+.outfit-row:has(.external-embed-content:not([hidden])) .account-links{grid-column:1/-1;justify-self:stretch}
+dialog .other-info{border-top:0!important}
+/* Keep the shared header in the viewport without taking it out of document flow. */
+.archive-header{position:sticky;top:0;z-index:100}
+html{scroll-padding-top:calc(var(--archive-header-height,88px) + 16px)}
+.skip:focus{position:fixed;z-index:110}
+.archive-nav-mobile[open] nav{max-height:calc(100dvh - var(--archive-header-height,88px) - 12px);overflow-y:auto;overscroll-behavior:contain}
