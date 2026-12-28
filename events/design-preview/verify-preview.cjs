@@ -91,8 +91,8 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
   assert.equal(count(html,/data-event="/g),page.eval('events.length'));
   assert.equal(count(html,/class="month-heading"/g),0);
  }
- assert.ok(classification.eval("JSON.stringify(parseReleaseNotes('【リリース音源】A（B）\\n【リリース音源】C\\n【その他】private'))===JSON.stringify(['A（B）','C'])"));
- assert.ok(classification.eval("JSON.stringify(parseFeedbackNotes('【Total Feedback】ライブ\\n【Total Feedback】トーク'))===JSON.stringify(['ライブ','トーク'])"));
+ assert.ok(classification.eval("JSON.stringify(parseReleaseNotes('【リリース音源】A（B）,\\n【リリース音源】C\\n【その他】private'))===JSON.stringify(['A（B）','C'])"));
+ assert.ok(classification.eval("JSON.stringify(parseFeedbackNotes('【Total Feedback】ライブ,\\n【Total Feedback】トーク'))===JSON.stringify(['ライブ','トーク'])"));
  assert.ok(classification.eval("eventSubtitle({performers:'内山結愛',guests:'大坪ケムタ, 中村ソゼ（めろん畑a go go）'},'series-7')==='内山結愛 × 中村ソゼ（めろん畑a go go）'"));
  assert.ok(classification.eval("eventSubtitle({performers:'RAY, 内山結愛',guests:'airattic, A（airattic）'},'series-6')==='RAY × airattic'"));
  assert.ok(classification.eval("JSON.stringify(eventNames('A（B, C）, Mirror,Mirror, D,'))===JSON.stringify(['A（B, C）','Mirror,Mirror','D'])"));
