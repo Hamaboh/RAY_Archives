@@ -75,11 +75,13 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  }
  const forms=run('forms-preview.html');assert.equal(count(forms.nodes['#forms-list'].innerHTML,/<h3>RAY BAND SET<\/h3>/g),1);
  const profile=run('profile-preview.html');assert.ok(profile.nodes['#profile-outfits'].innerHTML.includes('outfit-row'));assert.equal(profile.eval("field('TEST','')"),'');assert.equal(profile.eval("field('TEST','未登録')"),'');assert.ok(profile.eval("field('TEST',0)").includes('0'));
- assert.equal(profile.eval("accountOwner('ﾐﾔﾊﾗｸﾝ／ヒニチ')"),'ﾐﾔﾊﾗｸﾝ');
- assert.equal(profile.eval("accountOwner('江頭／Henry D. Pool')"),'江頭');
+ for(const [base,alias] of [['ﾐﾔﾊﾗｸﾝ','ヒニチ'],['江頭','Henry D. Pool']]){
+  const args=JSON.stringify([base,alias]);
+  assert.ok(profile.eval(`(([base,alias])=>{const owner=staffNameByBase.get(nameKey(base));return !!owner&&accountOwner(base)===owner&&accountOwner(base+'／'+alias)===owner})(${args})`));
+ }
  assert.ok(!profile.nodes['#other-account-list'].innerHTML.includes('ﾐﾔﾊﾗｸﾝ'));
  assert.ok(!profile.nodes['#other-account-list'].innerHTML.includes('江頭'));
- assert.ok(profile.eval('data.accounts.filter(r=>staffNameByKey.has(nameKey(r[0]).split("/")[0].trim())).every(r=>accountsByName.get(accountOwner(r[0])).some(a=>a.medium===r[1]&&a.url===r[2]))'));
+ assert.ok(profile.eval('data.accounts.filter(r=>staffNameByBase.has(nameKey(r[0]).split("/")[0].trim())).every(r=>accountsByName.get(accountOwner(r[0])).some(a=>a.medium===r[1]&&a.url===r[2]))'));
  const discography=run('discography-preview.html');assert.ok(discography.eval('RAY_DISCOGRAPHY_DATA.every(r=>r.length<=13)'));
  const {schemas,mediaPublicRow}=require('./sync-preview.cjs');
  assert.deepEqual(schemas.find(s=>s[0]==='メディア情報'),['メディア情報','A:G',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL']]);
