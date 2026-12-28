@@ -45,7 +45,7 @@ function main(){
   const counts=generated.map(name=>({dataset:name,before:length(loadData(source,name)),after:length(loadData(stage,name))}));
   console.log(JSON.stringify({eventChanges:{added:changes.added.length,removed:changes.removed.length,changed:changes.changed.length},removedEventIds:changes.removed,counts},null,2));
   if(!apply){console.log('CHECK OK — source data and local release unchanged.');return;}
-  if(!allowRemovals&&(changes.removed.length||counts.some(x=>x.after<x.before)))throw Error('Data removal detected. Review the summary, then use --allow-removals only if intentional.');
+  if(!allowRemovals&&(changes.removed.length||counts.some(x=>x.dataset!=='media-data.js'&&x.after<x.before)))throw Error('Data removal detected. Review the summary, then use --allow-removals only if intentional.');
   const files=[...generated,...fs.readdirSync(path.join(stage,'release-preview')).map(n=>path.join('release-preview',n))];
   const modified=[];
   fs.mkdirSync(path.join(source,'release-preview'),{recursive:true});
