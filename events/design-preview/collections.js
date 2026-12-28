@@ -58,3 +58,47 @@ function getCollection(key) {
   if(match[1]==='series'&&series[i]) return {title:series[i],accept:e=>active(e)&&tokens(e.series).includes(series[i]),empty:'この企画のイベントはまだ登録されていません。'};
   return null;
 }
+
+// Only explicit special-set markers are public. Unrelated notes never leave the source adapter.
+const specialSetArtistOrder=['RAY','内山結愛','甲斐莉乃','シャワーズ','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希'];
+function normalizeSpecialSetNames(value){
+ let text=String(value??'').replace(/Noise\s*\(BoB\)\./gi,'月海まお NOISE SET');
+ // Strip nested explanatory parentheses before splitting multi-form entries.
+ let prior;
+ do{prior=text;text=text.replace(/（[^（）()]*）|\([^（）()]*\)/g,'');}while(text!==prior);
+ return [...new Set(text.split(/[,，、｜／]+|\s+\/\s+/).map(v=>v.trim()).filter(Boolean).map(name=>{
+  if(name==='月海まお NOISE SET')return '月海まお NOISE SET／Noise(BoB).';
+  if(name==='DJ紬実詩'||name==='DJ酸辣湯麺')return 'DJ紬実詩／DJ酸辣湯麺';
+  return name;
+ }))];
+}
+function parseSpecialSetNotes(value){
+ const names=[...String(value??'').matchAll(/【特殊セット】([^【\r\n]*)/g)].flatMap(match=>normalizeSpecialSetNames(match[1]));
+ return [...new Set(names)];
+}
+function specialSetOwner(name,event,forms=RAY_PROFILE_DATA.forms||[]){
+ const owners=new Set(forms.filter(([,artist,form])=>specialSetArtistOrder.includes(artist)&&normalizeSpecialSetNames(form).includes(name)).map(([,artist])=>artist));
+ if(owners.size===1)return [...owners][0];
+ const named=specialSetArtistOrder.filter(artist=>name.includes(artist));
+ if(named.length===1)return named[0];
+ if(/^RAY/i.test(name)||name==='EXPERIMENTAL VJ SET')return 'RAY';
+ if(name==='hypermoshkotto')return '琴山しずく';
+ const trackOwners=new Set((event.tracks||[]).filter(track=>normalizeSpecialSetNames(track.form).includes(name)&&specialSetArtistOrder.includes(track.artist)).map(track=>track.artist));
+ if(trackOwners.size===1)return [...trackOwners][0];
+ const performers=tokens(event.performers).filter(artist=>specialSetArtistOrder.includes(artist));
+ return performers.length===1?performers[0]:'分類確認待ち';
+}
+function specialSetGroups(rows){
+ const artists=new Map();
+ for(const event of rows){
+  const names=[...new Set(event.specialSets||[])];
+  for(const name of names.length?names:['形態確認待ち']){
+   const artist=specialSetOwner(name,event);
+   if(!artists.has(artist))artists.set(artist,new Map());
+   const forms=artists.get(artist);
+   if(!forms.has(name))forms.set(name,{label:name,rows:[]});
+   forms.get(name).rows.push(event);
+  }
+ }
+ return [...specialSetArtistOrder,'分類確認待ち'].filter(artist=>artists.has(artist)).map(artist=>({artist,groups:[...artists.get(artist).values()]}));
+}

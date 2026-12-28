@@ -37,7 +37,7 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  for(const c of local.cases)assert.deepEqual(c.actual,c.expected,c.category);
  assert.deepEqual(local.noInference,[]);assert.deepEqual(local.multiple,[0,1]);assert.deepEqual(local.cancelled,[]);assert.deepEqual(local.postponed,[]);assert.deepEqual(local.statuses,[false,true,true]);
  // Category-specific layouts preserve every accepted event and do not change manual flags.
- for(const [id,mode] of [[1,'year'],[3,'flat'],[4,'collaboration'],[5,'collaboration']]){
+ for(const [id,mode] of [[1,'year'],[3,'flat'],[4,'collaboration'],[5,'collaboration'],[6,'year']]){
   const page=run('modal-preview.html','?view=category-'+id),html=page.nodes['#sample-list'].innerHTML;
   assert.equal(count(html,/data-event="/g),page.eval('events.length'));
   assert.equal(count(html,/class="month-heading"/g),0,'category '+id+' must have no month headings');
@@ -55,7 +55,7 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.ok(classification.eval("collaborationGroups([{performers:'RAY',guests:'Mirror,Mirror, airattic'},{performers:'RAY',guests:'airattic, Mirror,Mirror'}]).length===1"));
  assert.ok(classification.eval("collaborationGroups([{performers:'RAY',guests:'Mirror,Mirror, airattic'}])[0].label==='RAY × Mirror,Mirror × airattic'"));
  // All approved aliases must merge with an already-canonical event, even with reversed guest order.
- for(const [category,expectedCount] of [['category-4',7],['category-5',15]]){
+ for(const [category,expectedCount] of [['category-4',8],['category-5',15]]){
   const page=run('modal-preview.html','?view='+category);
   assert.equal(page.eval('collaborationHeadingOverrides[view].length'),expectedCount);
   assert.ok(page.eval(`collaborationHeadingOverrides[view].every(([source,target])=>{
@@ -65,6 +65,15 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
   })`));
   assert.ok(page.eval(`collaborationHeadingOverrides[view].every(([source])=>!collaborationGroups(events).some(g=>g.label===source))`));
  }
+ // Special-set data is marker-only; multi-form entries appear independently, including aliases.
+ const special=run('modal-preview.html','?view=category-7'),specialHtml=special.nodes['#sample-list'].innerHTML;
+ assert.equal(count(specialHtml,/class="month-heading"/g),0);
+ assert.equal(count(specialHtml,/id="event-year-/g),0);
+ assert.ok(special.eval(`JSON.stringify(parseSpecialSetNotes('非公開の備考\\n【特殊セット】RAY Acoustic Set（RAY × 大黒メロンちゃん）\\n【特殊セット】RAY Acoustic Set, RAY BAND SET\\n【特殊セット】Noise(BoB).／月海まお NOISE SET\\n【特殊セット】DJ紬実詩 / DJ酸辣湯麺\\n【その他】非公開'))===JSON.stringify(['RAY Acoustic Set','RAY BAND SET','月海まお NOISE SET／Noise(BoB).','DJ紬実詩／DJ酸辣湯麺'])`));
+ assert.ok(special.eval(`(()=>{const e={id:'TEST',performers:'RAY, 月海まお',tracks:[],specialSets:['RAY Acoustic Set','月海まお NOISE SET／Noise(BoB).']};const g=specialSetGroups([e]);return g.length===2&&g[0].artist==='RAY'&&g[1].artist==='月海まお'&&g.every(a=>a.groups[0].rows[0]===e)})()`));
+ assert.equal(count(specialHtml,/data-event="/g),special.eval('events.reduce((n,e)=>n+Math.max(1,new Set(e.specialSets||[]).size),0)'));
+ assert.equal(count(specialHtml,/<details class="collaboration-group">/g),special.eval('specialSetGroups(events).reduce((n,a)=>n+a.groups.length,0)'));
+ assert.ok(special.eval('specialSetGroups(events).flatMap(a=>a.groups).every(g=>g.rows.every((e,i)=>i===0||dateKey(g.rows[i-1].date)<=dateKey(e.date)))'));
  // Group setlists by the registered performance type, regardless of the artist or form.
  const moment=classification.eval(`RAY_EVENT_DATA.find(e=>e.title==='RAY2周年ワンマンライブ「moment」'&&e.date.startsWith('2021/07/03'))`);
  assert.ok(moment);
