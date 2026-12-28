@@ -8,7 +8,7 @@ if(view==='timeline'){
  document.querySelector('#page-title').textContent='お知らせ一覧';
  const groups=new Map();
  for(const row of RAY_NOTICE_DATA){const year=dateText(row[0]).slice(0,4);if(!groups.has(year))groups.set(year,[]);groups.get(year).push(row)}
- content.innerHTML=back+[...groups].map(([year,rows])=>'<section class="content-section"><h2>'+esc(year)+'年</h2><div class="compact-list">'+rows.map(([date,title,url])=>'<article class="compact-card"><p class="small">'+esc(dateText(date))+'</p><h3>'+esc(title)+'</h3><div class="account-links">'+safeLink(url,'原資料')+'</div></article>').join('')+'</div></section>').join('')+back;
+ content.innerHTML=back+[...groups].map(([year,rows])=>'<section class="content-section"><h2>'+esc(year)+'年</h2><div class="compact-list">'+rows.map(([date,title,url])=>'<article class="compact-card"><p class="small">'+esc(dateText(date))+'</p><h3>'+esc(title)+'</h3><div class="account-links">'+safeLink(url,'投稿')+'</div></article>').join('')+'</div></section>').join('')+back;
  }else{
  // 編集済みの本文。根拠：プロフィール・体制、公演、ディスコグラフィー、お知らせの各シート。
  // 本文は事実を確認して追記する（未来の公演や自動生成した推測は含めない）。
