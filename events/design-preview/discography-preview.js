@@ -2,7 +2,7 @@
 const rows=RAY_DISCOGRAPHY_DATA;
 const typeOrder=['Single','Album','EP','Split Single','Split EP'];
 const rankType=t=>typeOrder.includes(t)?typeOrder.indexOf(t):typeOrder.length+(t?0:1);
-const releaseRows=records=>'<div class="data-head release-row" aria-hidden="true"><span>リリース日</span><span>作品名</span></div><div class="list-rows">'+records.map(({row,i})=>'<button type="button" class="data-row release-row" data-record="'+i+'" aria-haspopup="dialog" aria-controls="record-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+'</span></button>').join('')+'</div>';
+const releaseRows=records=>'<div class="data-head release-row" aria-hidden="true"><span>リリース日</span><span>作品名</span><span class="release-label">レーベル名</span></div><div class="list-rows">'+records.map(({row,i})=>'<button type="button" class="data-row release-row" data-record="'+i+'" aria-haspopup="dialog" aria-controls="record-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+'</span>'+listField('レーベル名',row[4],'release-label')+'</button>').join('')+'</div>';
 document.querySelector('#record-list').innerHTML=groupedRecords(rows,2,1).map(([artist,records])=>{
  const types=new Map();
  for(const r of records){const type=present(r.row[3]);if(!types.has(type))types.set(type,[]);types.get(type).push(r)}
