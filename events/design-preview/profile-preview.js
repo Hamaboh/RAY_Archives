@@ -4,9 +4,10 @@ const accountsByName=new Map();
 // The account sheet may use a staff member's combined name / alias.
 const nameKey=name=>String(name??'').normalize('NFKC').trim();
 const staffNameByKey=new Map(data.profiles.filter(r=>r[2]==='運営・スタッフ').map(r=>[nameKey(r[0]),r[0]]));
+const staffNameByBase=new Map([...staffNameByKey].map(([key,name])=>[key.split('/')[0].trim(),name]));
 function accountOwner(name){
  const normalized=nameKey(name);
- return staffNameByKey.get(normalized)||staffNameByKey.get(normalized.split('/')[0].trim())||name;
+ return staffNameByKey.get(normalized)||staffNameByBase.get(normalized.split('/')[0].trim())||name;
 }
 for(const [name,medium,url] of data.accounts){
  const owner=accountOwner(name);
