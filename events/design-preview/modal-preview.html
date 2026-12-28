@@ -217,7 +217,7 @@ function renderList(){
  root.innerHTML=switchMarkup+jump+html;
 }
 function setlistMarkup(tracks){
- const showForms=tracks.some(track=>hasValue(track.form)&&String(track.form).trim()!=='RAY');
+ const showForms=tracks.some(track=>hasValue(track.form));
  const groups=new Map();
  tracks.forEach(track=>{const key=String(track.type??'').trim();if(!groups.has(key))groups.set(key,{type:key,tracks:[]});groups.get(key).tracks.push(track);});
  return [...groups.values()].map(group=>'<section class="set-group">'+(group.type&&group.type!=='-'?'<h4>'+escapeHtml(group.type)+'</h4>':'')+'<ol class="track-list'+(showForms?' has-artists':'')+'">'+group.tracks.map(track=>'<li><span class="track-number">'+escapeHtml(track.order)+'</span><span class="track-name">'+escapeHtml(track.song)+'</span>'+(showForms?'<span class="track-artist">'+escapeHtml(hasValue(track.form)?normaliseNames(track.form):'')+'</span>':'')+'</li>').join('')+'</ol></section>').join('');
