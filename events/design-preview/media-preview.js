@@ -14,20 +14,41 @@ const mediumGroups=[
 const known=new Set(mediumGroups.flatMap(g=>g[2]));
 const mediaGroup=(token,group)=>group[0]==='other'?!known.has(token):group[2].includes(token);
 const matchesMedium=(row,group)=>listTokens(row[2]).some(t=>mediaGroup(t,group));
-const allMedia=groupOptions(rows,2);
-const years=[...new Set(rows.map(r=>dateKey(r[0]).slice(0,4)).filter(y=>y!=='9999'))].sort();
 const groupsById=new Map(mediumGroups.map(g=>[g[0],g]));
+// Source categories are manual. Parse Google's quoted multi-select values without splitting embedded commas.
+function mediaCategories(value){
+ const input=String(value??'').trim(),tokens=[];let text='',quoted=false;
+ for(let i=0;i<input.length;i++){
+  const ch=input[i];
+  if(ch==='"'&&(quoted||!text.trim())){
+   if(quoted&&input[i+1]==='"'){text+='"';i++;}else quoted=!quoted;
+  }else if(!quoted&&(ch===','||ch==='\n')){if(present(text))tokens.push(text.trim());text='';}
+  else text+=ch;
+ }
+ if(present(text))tokens.push(text.trim());
+ return [...new Set(tokens.length?tokens:['その他'])];
+}
+const mediaArtists=['RAY','内山結愛','甲斐莉乃','白川さやか','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希','大黒メロンちゃん','ねりね'];
+const otherArtist='__other_artists__';
+const mediaArtistLabel=artist=>artist===otherArtist?'その他のアーティスト':artist;
+const rowArtists=row=>{
+ const names=listTokens(row[4]),matched=names.filter(name=>mediaArtists.includes(name));
+ if(!names.length||names.some(name=>!mediaArtists.includes(name)))matched.push(otherArtist);
+ return [...new Set(matched)];
+};
+const categoryOrder=(a,b)=>a==='その他'?b==='その他'?0:1:b==='その他'?-1:a.localeCompare(b,'ja');
+const artistCategories=new Map([...mediaArtists,otherArtist].map(artist=>[artist,new Set()]));
+for(const row of rows)for(const artist of rowArtists(row))for(const category of mediaCategories(row[6]))artistCategories.get(artist).add(category);
+const artistParam=params.get('artist')??'';
+const categoryLink=(artist,category)=>'<a class="directory-card" href="'+page+'?view=category&amp;artist='+encodeURIComponent(artist)+'&amp;key='+encodeURIComponent(category)+'">'+esc(category)+'</a>';
 if(!view){
- const groupNav=renderDirectorySection('媒体の種類別に見る',mediumGroups.filter(g=>rows.some(r=>matchesMedium(r,g))).map(g=>directoryLink(page,'medium-group',g[0],g[1])));
- const yearNav=renderDirectorySection('発信年別に見る',years.map(y=>directoryLink(page,'year',y,y+'年のメディア情報')));
- const mediumNav='<section class="content-section"><h2>媒体別に見る</h2>'+mediumGroups.map(g=>{const media=allMedia.filter(t=>mediaGroup(t,g));return media.length?'<section class="form-group"><h3>'+esc(g[1])+'</h3><div class="directory-list">'+media.map(m=>directoryLink(page,'medium',m,m)).join('')+'</div></section>':''}).join('')+'</section>';
- list.innerHTML='<div class="directory-list">'+directoryLink(page,'all','','すべてのメディア情報')+'</div>'+yearNav+groupNav+mediumNav;
+ list.innerHTML=[...artistCategories].filter(([artist,categories])=>artist!==otherArtist||categories.size).map(([artist,categories])=>renderDirectorySection(mediaArtistLabel(artist),[...categories].sort(categoryOrder).map(category=>categoryLink(artist,category)))).join('');
 }else{
- // Old artist links remain functional for bookmarks; the navigation no longer exposes them.
+ // Preserve existing deep links while exposing only artist/category directories in the menu.
  const group=groupsById.get(key);
- const accept=view==='all'?()=>true:view==='artist'?row=>listTokens(row[4]).includes(key):view==='medium'?row=>listTokens(row[2]).includes(key):view==='year'?row=>dateKey(row[0]).startsWith(key+'/'):view==='medium-group'&&group?row=>matchesMedium(row,group):()=>false;
+ const accept=view==='category'?row=>rowArtists(row).includes(artistParam)&&mediaCategories(row[6]).includes(key):view==='all'?()=>true:view==='artist'?row=>listTokens(row[4]).includes(key):view==='medium'?row=>listTokens(row[2]).includes(key):view==='year'?row=>dateKey(row[0]).startsWith(key+'/'):view==='medium-group'&&group?row=>matchesMedium(row,group):()=>false;
  const records=rows.map((row,index)=>({row,index})).filter(({row})=>accept(row));
- document.querySelector('#page-title').textContent=view==='all'?'すべてのメディア情報':view==='year'?key+'年のメディア情報':(group?.[1]||key)+'のメディア情報';
+ document.querySelector('#page-title').textContent=view==='category'?mediaArtistLabel(artistParam)+'｜'+key:view==='all'?'すべてのメディア情報':view==='year'?key+'年のメディア情報':(group?.[1]||key)+'のメディア情報';
  const back='<p><a class="archive-return" href="media-preview.html">メディアのメニューへ戻る</a></p>';
  list.innerHTML=back+timelineSections(records,row=>row[0],({row,index})=>'<button class="data-row" type="button" data-record="'+index+'" aria-haspopup="dialog" aria-controls="record-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+'</span>'+listField('媒体',namesText(row[2]),'composer')+'</button>',['発信日','タイトル','媒体'])+back;
  attachRecordDetails(rows,([date,title,medium,account,artist,url])=>'<h2 id="record-title">'+esc(title)+'</h2><dl class="info">'+field('発信日',dateText(date))+field('媒体',namesText(medium))+field('アカウント名',namesText(account))+field('アーティスト名',namesText(artist))+'</dl><div class="account-links">'+linkGroup(url,'メディアを開く')+'</div>');
