@@ -2,7 +2,7 @@
 // The sheet uses comma/newline-separated artist and medium names.
 const listTokens=value=>String(value??'').split(/[,，、｜\n]+/).map(v=>v.trim()).filter(v=>present(v));
 const splitUrls=value=>String(value??'').split(/[,\n]\s*(?=https?:\/\/)/).map(v=>v.trim()).filter(Boolean);
-const linkGroup=(value,label='原資料')=>splitUrls(value).map((u,i,a)=>safeLink(u,label+(a.length>1?' '+(i+1):''))).join('');
+const linkGroup=(value,label='投稿')=>splitUrls(value).map((u,i,a)=>safeLink(u,label+(a.length>1?' '+(i+1):''))).join('');
 const dateKey=value=>{const d=dateText(value);return /^\d{4}\/\d{2}\/\d{2}$/.test(d)?d:'9999/99/99'};
 function groupOptions(rows,index){return [...new Set(rows.flatMap(row=>listTokens(row[index])))].sort((a,b)=>{const rank=name=>artistNames.includes(name)?artistNames.indexOf(name):artistNames.length;return rank(a)-rank(b)||a.localeCompare(b,'ja')})}
 function directoryLink(page,view,key,label){
