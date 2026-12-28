@@ -160,7 +160,7 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.ok(repertoire.eval("songCredit(['','A','','','アレンジ','原曲提供者','','作曲者名']).includes('原曲提供者')"));
  assert.ok(repertoire.eval("songCredit(['','A','','','オリジナル','原曲提供者','','作曲者名']).includes('作曲者名')&&!songCredit(['','A','','','オリジナル','原曲提供者','','作曲者名']).includes('原曲提供者')"));
  assert.ok(repertoire.nodes['#song-list'].innerHTML.includes('作曲者／原曲アーティスト'));
- for(const [file,label] of [['songs-preview.html','持ち曲一覧'],['limited-preview.html','当日限定パフォーマンス楽曲'],['lineup-songs-preview.html','体制ごとのパフォーマンス楽曲（RAY）']]){
+ for(const [file,label] of [['songs-preview.html','持ち曲一覧'],['limited-preview.html','当日限定パフォーマンス楽曲'],['lineup-songs-preview.html','体制別パフォーマンス楽曲（RAY）']]){
   assert.ok(fs.readFileSync('music-preview.html','utf8').includes(label));assert.ok(fs.readFileSync(file,'utf8').includes('<h1>'+label+'</h1>'));
  }
  assert.ok(fs.readFileSync('modal-preview.html','utf8').includes('.event-label-group+.event-label-group{margin-top:36px}'));
