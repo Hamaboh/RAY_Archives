@@ -160,6 +160,27 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.ok(setlistStats.nodes['#statistics-content'].innerHTML.includes('全期間の楽曲別披露回数'));
  assert.ok(legacyStats.nodes['#statistics-content'].innerHTML.includes('statistics-preview.html?view=setlist'));
  assert.ok(count(legacyStats.nodes['#statistics-content'].innerHTML,/class="stat-row"/g)>0);
+ const desiredArtists=['RAY','内山結愛','甲斐莉乃','白川さやか','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希','のうまらいず'];
+ assert.deepEqual(JSON.parse(setlistStats.eval('JSON.stringify(artists)')),desiredArtists);
+ const menuHtml=setlistStats.nodes['#statistics-content'].innerHTML;
+ assert.ok(!menuHtml.includes('年別の楽曲別披露回数')&&!menuHtml.includes('披露イベント一覧'));
+ assert.deepEqual([...menuHtml.matchAll(/href="statistics-preview\.html\?view=count&amp;artist=([^"&]+)"/g)].map(m=>decodeURIComponent(m[1])),desiredArtists);
+ assert.deepEqual([...menuHtml.matchAll(/href="statistics-preview\.html\?view=last&amp;artist=([^"&]+)"/g)].map(m=>decodeURIComponent(m[1])),desiredArtists);
+ assert.deepEqual(JSON.parse(stats.eval("JSON.stringify(statCredits('内山結愛,\\n琴山しずく｜内山結愛'))")),['内山結愛','琴山しずく']);
+ assert.deepEqual(JSON.parse(stats.eval("JSON.stringify(statCredits('RAY'))")),['RAY']);
+ assert.ok(stats.eval("RAY_EVENT_DATA.some(e=>e.tracks.some(t=>statEligible(e,t)&&statCredits(t.artist).length>1))"));
+ for(const a of desiredArtists){
+  const countPage=run('statistics-preview.html','?view=count&artist='+encodeURIComponent(a));
+  const lastPage=run('statistics-preview.html','?view=last&artist='+encodeURIComponent(a));
+  const expected=countPage.eval("RAY_EVENT_DATA.reduce((n,e)=>n+e.tracks.filter(t=>statEligible(e,t)&&statArtist(t.artist).split('｜').includes(artist)).length,0)");
+  assert.equal(countPage.eval('entries.filter(x=>x.artist===artist).length'),expected);
+  assert.equal(lastPage.eval('entries.filter(x=>x.artist===artist).length'),expected);
+  assert.ok([...lastPage.nodes['#statistics-content'].innerHTML.matchAll(/<time>(.*?)<\/time>/g)].map(m=>m[1]).every((d,i,arr)=>i===0||arr[i-1]>=d));
+  assert.ok([...countPage.nodes['#statistics-content'].innerHTML.matchAll(/class="stat-number">(\d+)回/g)].map(m=>Number(m[1])).every((n,i,arr)=>i===0||arr[i-1]>=n));
+  assert.ok(!countPage.nodes['#statistics-content'].innerHTML.includes('view=song')&&!lastPage.nodes['#statistics-content'].innerHTML.includes('view=song'));
+ }
+ assert.ok(run('statistics-preview.html','?view=year&year=2026').nodes['#statistics-content'].innerHTML.includes('該当する一覧がありません'));
+
  for(const [file,phrase] of [['songs-preview.html','裏RAY企画（2023/12/17）'],['limited-preview.html','共演者とのコラボレーション'],['music-preview.html','初披露日'],['lineup-songs-preview.html','比較できる一覧表'],['index.html','個展開催']])assert.ok(fs.readFileSync(file,'utf8').includes(phrase));
  const repertoire=run('songs-preview.html');
  assert.equal(count(repertoire.nodes['#song-list'].innerHTML,/data-song="/g),repertoire.eval('songRows.length'));
