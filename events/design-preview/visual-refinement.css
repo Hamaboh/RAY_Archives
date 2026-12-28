@@ -147,7 +147,14 @@ body[data-layout=cards] .intro-description{margin:0}
 .outfit-row time{grid-column:1}
 .outfit-row h3{grid-column:2}
 .outfit-row .account-links{grid-column:3}
-@media(min-width:761px){.data-head.release-row,.data-row.release-row{grid-template-columns:140px minmax(0,1fr)}}
+.release-row .release-label{text-align:right;white-space:pre-line;overflow-wrap:anywhere;min-width:0}
+@media(min-width:761px){.data-head.release-row,.data-row.release-row{grid-template-columns:140px minmax(0,1.6fr) minmax(0,1fr)}}
+@media(max-width:760px){
+ .data-row.release-row{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);column-gap:10px}
+ .data-row.release-row time{grid-column:1;grid-row:1}
+ .data-row.release-row .release-label{grid-column:2;grid-row:1}
+ .data-row.release-row .song-name{grid-column:1/-1;grid-row:2}
+}
 
 /* Provider-owned, responsive embed area; keep list and modal structure intact. */
 .external-embed{display:block;min-width:0;max-width:100%;width:100%;flex:1 0 100%;margin:8px 0 0}
