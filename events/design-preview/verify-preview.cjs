@@ -50,6 +50,27 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  }
  assert.ok(classification.eval("collaborationGroups([{performers:'RAY',guests:'Mirror,Mirror, airattic'},{performers:'RAY',guests:'airattic, Mirror,Mirror'}]).length===1"));
  assert.ok(classification.eval("collaborationGroups([{performers:'RAY',guests:'Mirror,Mirror, airattic'}])[0].label==='RAY × Mirror,Mirror × airattic'"));
+ // All approved aliases must merge with an already-canonical event, even with reversed guest order.
+ for(const [category,expectedCount] of [['category-4',7],['category-5',15]]){
+  const page=run('modal-preview.html','?view='+category);
+  assert.equal(page.eval('collaborationHeadingOverrides[view].length'),expectedCount);
+  assert.ok(page.eval(`collaborationHeadingOverrides[view].every(([source,target])=>{
+   const make=(label,reverse=false)=>{const [performers,guests]=headingParts(label);return {performers:performers.join(', '),guests:(reverse?[...guests].reverse():guests).join(', ')}};
+   const rows=[make(target,true),make(source),make(target)],groups=collaborationGroups(rows);
+   return groups.length===1&&groups[0].label===target&&groups[0].rows.length===3&&groups[0].rows[1]===rows[1];
+  })`));
+  assert.ok(page.eval(`collaborationHeadingOverrides[view].every(([source])=>!collaborationGroups(events).some(g=>g.label===source))`));
+ }
+ // Group setlists by the registered performance type, regardless of the artist or form.
+ const moment=classification.eval(`RAY_EVENT_DATA.find(e=>e.title==='RAY2周年ワンマンライブ「moment」'&&e.date.startsWith('2021/07/03'))`);
+ assert.ok(moment);
+ const momentSetlist=classification.eval(`setlistMarkup(RAY_EVENT_DATA.find(e=>e.id===${JSON.stringify(moment.id)}).tracks)`);
+ assert.equal(count(momentSetlist,/<h4>2\. 本編 - ソロパート<\/h4>/g),1);
+ const solo=momentSetlist.split('<h4>2. 本編 - ソロパート</h4>')[1].split('</section>')[0];
+ assert.equal(count(solo,/<li>/g),4);
+ for(const artist of ['内山結愛','甲斐莉乃','月日','琴山しずく'])assert.ok(solo.includes('class="track-artist">'+artist+'</span>'));
+ assert.equal(count(momentSetlist,/<li>/g),moment.tracks.length);
+ assert.equal(count(momentSetlist,/class="track-artist"/g),moment.tracks.length);
  const legacy=classification.eval(`(()=>{
   const normalized=e=>String(e.date).replaceAll('/','-').replace(/ (\\d):/,' 0$1:').replace(' ','T').slice(0,16);
   const source=RAY_EVENT_DATA.find(e=>e.id==='E000368'),key='date-'+normalized(source);
