@@ -147,6 +147,23 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  for(const name of ['profile','forms','songs','limited','lineup-songs','home','music']){
  const p=run(name+'-preview.html');for(const v of Object.values(p.nodes))assert.ok(!v.innerHTML.includes('未登録'),name);
  }
+ const repertoire=run('songs-preview.html');
+ assert.equal(count(repertoire.nodes['#song-list'].innerHTML,/data-song="/g),repertoire.eval('songRows.length'));
+ const songSections=repertoire.nodes['#song-list'].innerHTML.split('<section class="content-section">').slice(1);
+ for(const section of songSections){
+  const numbers=[...section.matchAll(/class="song-number">(\d+)<\/span>/g)].map(m=>Number(m[1]));
+  assert.deepEqual(numbers,Array.from({length:count(section,/data-song="/g)},(_,i)=>i+1));
+  assert.ok(section.includes('class="song-count">'+numbers.length+'曲'));
+ }
+
+ assert.ok(repertoire.eval("songCredit(['','A','','','カバー','原曲提供者','','作曲者名']).includes('原曲提供者')&&!songCredit(['','A','','','カバー','原曲提供者','','作曲者名']).includes('作曲者名')"));
+ assert.ok(repertoire.eval("songCredit(['','A','','','アレンジ','原曲提供者','','作曲者名']).includes('原曲提供者')"));
+ assert.ok(repertoire.eval("songCredit(['','A','','','オリジナル','原曲提供者','','作曲者名']).includes('作曲者名')&&!songCredit(['','A','','','オリジナル','原曲提供者','','作曲者名']).includes('原曲提供者')"));
+ assert.ok(repertoire.nodes['#song-list'].innerHTML.includes('作曲者／原曲アーティスト'));
+ for(const [file,label] of [['songs-preview.html','持ち曲一覧'],['limited-preview.html','当日限定パフォーマンス楽曲'],['lineup-songs-preview.html','体制ごとのパフォーマンス楽曲（RAY）']]){
+  assert.ok(fs.readFileSync('music-preview.html','utf8').includes(label));assert.ok(fs.readFileSync(file,'utf8').includes('<h1>'+label+'</h1>'));
+ }
+ assert.ok(fs.readFileSync('modal-preview.html','utf8').includes('.event-label-group+.event-label-group{margin-top:36px}'));
  const forms=run('forms-preview.html');assert.equal(count(forms.nodes['#forms-list'].innerHTML,/<h3>RAY BAND SET<\/h3>/g),1);
  const profile=run('profile-preview.html');assert.ok(profile.nodes['#profile-outfits'].innerHTML.includes('outfit-row'));assert.equal(profile.eval("field('TEST','')"),'');assert.equal(profile.eval("field('TEST','未登録')"),'');assert.ok(profile.eval("field('TEST',0)").includes('0'));
  for(const [base,alias] of [['ﾐﾔﾊﾗｸﾝ','ヒニチ'],['江頭','Henry D. Pool']]){
