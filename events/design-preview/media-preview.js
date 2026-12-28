@@ -41,8 +41,10 @@ const artistCategories=new Map([...mediaArtists,otherArtist].map(artist=>[artist
 for(const row of rows)for(const artist of rowArtists(row))for(const category of mediaCategories(row[6]))artistCategories.get(artist).add(category);
 const artistParam=params.get('artist')??'';
 const categoryLink=(artist,category)=>'<a class="directory-card" href="'+page+'?view=category&amp;artist='+encodeURIComponent(artist)+'&amp;key='+encodeURIComponent(category)+'">'+esc(category)+'</a>';
-if(!view){
- list.innerHTML=[...artistCategories].filter(([artist,categories])=>artist!==otherArtist||categories.size).map(([artist,categories])=>renderDirectorySection(mediaArtistLabel(artist),[...categories].sort(categoryOrder).map(category=>categoryLink(artist,category)))).join('');
+if(!rows.length){
+ list.innerHTML='<p class="reading">メディア情報は公開準備中です。</p>';
+}else if(!view){
+ list.innerHTML=[...artistCategories].filter(([,categories])=>categories.size).map(([artist,categories])=>renderDirectorySection(mediaArtistLabel(artist),[...categories].sort(categoryOrder).map(category=>categoryLink(artist,category)))).join('');
 }else{
  // Preserve existing deep links while exposing only artist/category directories in the menu.
  const group=groupsById.get(key);
