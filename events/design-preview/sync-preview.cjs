@@ -17,9 +17,11 @@ const schemas=[
  ['アカウント','A:C',['名前','媒体','URL']],['体制','A:F',['活動開始日','活動終了日','活動期間','体制（非公式）','メンバー（五十音順）','詳細']],['衣装','A:C',['衣装披露日','衣装名','URL']],['活動形態','A:D',['初演日','アーティスト名','活動形態名','メンバー']],['お知らせ','A:C',['発信日','お知らせ','URL']],
  ['イベント出演情報','A:L',['イベントID','延期','中止','開演日時','公演名','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL']],['イベント出演情報','N:O',['カテゴリー','企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
  ['オリジナル楽曲','A:K',['初披露日','楽曲名','アーティスト名','披露形態','種別','原曲アーティスト','作詞','作曲','編曲','振付','アレンジver.']],['限定披露','A:E',['開演日時','出演者','形態','楽曲名','原曲アーティスト']],['体制別披露楽曲（RAY）','A:Z',null],
- ['ディスコグラフィー','A:M',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','AppleMusic','Spotify','OTOTOY','URL','購入特典']],['メディア情報','A:F',['発信日','タイトル','媒体','アカウント名','アーティスト名','URL']],['グッズ情報','A:H',['発売日（物販・店舗）','発売日（オンライン）','グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト']],['グッズ情報','J:J',['発売開始イベント']],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
+ ['ディスコグラフィー','A:M',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','AppleMusic','Spotify','OTOTOY','URL','購入特典']],['メディア情報','A:G',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL']],['グッズ情報','A:H',['発売日（物販・店舗）','発売日（オンライン）','グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト']],['グッズ情報','J:J',['発売開始イベント']],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
 ];
 const text=v=>String(v??'');
+// Public fields: date, title, medium, account, artist, URL, manual category. No event linkage or other columns.
+const mediaPublicRow=r=>[r[0],r[1],r[2],r[4],r[5],r[6],r[3]].map(text);
 const nonblank=r=>r.some(v=>text(v).trim()!=='');
 const bool=(v,where)=>{if(v===true||String(v).toUpperCase()==='TRUE')return true;if(v===false||String(v).toUpperCase()==='FALSE'||v===''||v===undefined)return false;throw Error('Invalid checkbox: '+where);};
 const day=v=>text(v).trim().replace(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/,(_,y,m,d)=>y+'/'+m.padStart(2,'0')+'/'+d.padStart(2,'0'));
@@ -54,10 +56,12 @@ function build(payload){
  if(matrix[0].slice(lineups.length+1).some(Boolean))throw Error('Unmatched matrix lineup columns');
  const lineupSongs=matrix.slice(7).filter(r=>r[0]).map(r=>[r[0],...lineups.map((_,i)=>bool(r[i+1],r[0]))]);
  const goods=[];for(let i=1;i<data[14].length;i++){const r=data[14][i];if(!r[2])continue;goods.push([...Array.from({length:8},(_,j)=>text(r[j])),text(data[15][i]?.[0])]);}
+ // Retain the original six public fields in their existing positions; append only category.
+ const media=body(13,r=>r[1]).map(mediaPublicRow);
  const files={
   'event-data.js':['RAY_EVENT_DATA',events], 'profile-data.js':['RAY_PROFILE_DATA',profile], 'notice-data.js':['RAY_NOTICE_DATA',body(5,r=>r[1])],
   'song-data.js':['RAY_SONG_DATA',body(9,r=>r[1])], 'limited-data.js':['RAY_LIMITED_DATA',body(10)], 'lineup-song-data.js':['RAY_LINEUP_SONG_DATA',lineupSongs],
-  'discography-data.js':['RAY_DISCOGRAPHY_DATA',body(12,r=>r[1])], 'media-data.js':['RAY_MEDIA_DATA',body(13,r=>r[1])], 'goods-data.js':['RAY_GOODS_DATA',goods], 'collections-data.js':['RAY_COLLECTIONS_DATA',body(16,r=>r[2])]
+  'discography-data.js':['RAY_DISCOGRAPHY_DATA',body(12,r=>r[1])], 'media-data.js':['RAY_MEDIA_DATA',media], 'goods-data.js':['RAY_GOODS_DATA',goods], 'collections-data.js':['RAY_COLLECTIONS_DATA',body(16,r=>r[2])]
  };
  for(const [name,[,rows]] of Object.entries(files))if(Array.isArray(rows)&&!rows.length)throw Error('Empty generated dataset: '+name);
  return {files,summary:{events:events.length,tracks,categoryEntered:events.filter(e=>classificationTokens(e.category).length).length,seriesEntered:events.filter(e=>classificationTokens(e.series).length).length,profiles:profiles.length,accounts:accounts.length,lineups:lineups.length,outfits:outfits.length,forms:forms.length,notices:files['notice-data.js'][1].length,songs:files['song-data.js'][1].length,limited:files['limited-data.js'][1].length,lineupSongs:lineupSongs.length,discography:files['discography-data.js'][1].length,media:files['media-data.js'][1].length,goods:goods.length,collections:files['collections-data.js'][1].length}};
@@ -76,4 +80,4 @@ async function main(){
  console.log('Generated preview data; no source edits or publication.');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={build,schemas};
+module.exports={build,schemas,mediaPublicRow};
