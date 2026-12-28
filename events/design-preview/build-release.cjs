@@ -16,6 +16,11 @@ for(const [oldName,newName] of Object.entries(pages)){
  files.set(newName,html);
 }
 for(const name of [...css,...data])files.set(name,fs.readFileSync(path.join(source,name),'utf8'));
+// Also scrub at artifact assembly, so even a stale data baseline cannot expose unapproved records.
+const {filterPublicMediaRows}=require('./sync-preview.cjs');
+const mediaRows=vm.runInNewContext(files.get('media-data.js')+'\nRAY_MEDIA_DATA;');
+files.set('media-data.js','const RAY_MEDIA_DATA = '+JSON.stringify(filterPublicMediaRows(mediaRows))+';\n');
+
 for(const name of scripts)files.set(name,rewrite(fs.readFileSync(path.join(source,name),'utf8')));
 // Stable content-versioned asset URLs prevent stale CSS/JS and generated data after an update.
 const versions=new Map([...files].filter(([name])=>/\.(?:js|css)$/.test(name)).map(([name,value])=>[name,crypto.createHash('sha256').update(value).digest('hex').slice(0,16)]));
