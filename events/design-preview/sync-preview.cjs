@@ -27,6 +27,33 @@ const text=v=>String(v??'');
 // The source now consolidates streaming links in I (OTOTOY). Preserve existing public row positions and exclude notes.
 const discographyPublicRow=r=>[...Array.from({length:8},(_,i)=>text(r[i])),'','',text(r[8]),text(r[9]),text(r[10])];
 const mediaPublicRow=r=>[r[0],r[1],r[2],r[4],r[5],r[6],r[3]].map(text);
+// Fail closed: only categories explicitly approved by the site owner may be exported.
+// Add exact spreadsheet category names here when the owner approves their publication.
+const PUBLIC_MEDIA_CATEGORIES=Object.freeze([]);
+function approvedMediaCategories(value,allowed){
+ const input=text(value).trim(),tokens=[];let token='',quoted=false;
+ for(let i=0;i<input.length;i++){
+  const ch=input[i];
+  if(ch==='"'&&(quoted||!token.trim())){
+   if(quoted&&input[i+1]==='"'){token+='"';i++;}else quoted=!quoted;
+  }else if(!quoted&&(ch===','||ch==='\n')){if(token.trim())tokens.push(token.trim());token='';}
+  else token+=ch;
+ }
+ if(quoted)return []; // malformed multi-select values are not published
+ if(token.trim())tokens.push(token.trim());
+ return [...new Set(tokens)].filter(category=>allowed.has(category));
+}
+function filterPublicMediaRows(rows,approved=PUBLIC_MEDIA_CATEGORIES){
+ const allowed=new Set(approved),result=[];
+ for(const row of rows){
+  const categories=approvedMediaCategories(row[6],allowed);
+  if(!categories.length)continue;
+  const encoded=categories.map(c=>/[,\n"]/.test(c)?'"'+c.replaceAll('"','""')+'"':c).join(', ');
+  result.push([...row.slice(0,6),encoded]);
+ }
+ return result;
+}
+
 const nonblank=r=>r.some(v=>text(v).trim()!=='');
 const bool=(v,where)=>{if(v===true||String(v).toUpperCase()==='TRUE')return true;if(v===false||String(v).toUpperCase()==='FALSE'||v===''||v===undefined)return false;throw Error('Invalid checkbox: '+where);};
 const day=v=>text(v).trim().replace(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/,(_,y,m,d)=>y+'/'+m.padStart(2,'0')+'/'+d.padStart(2,'0'));
@@ -65,13 +92,13 @@ function build(payload){
  const lineupSongs=matrix.slice(7).filter(r=>r[0]).map(r=>[r[0],...lineups.map((_,i)=>bool(r[i+1],r[0]))]);
  const goods=[];for(let i=1;i<data[14].length;i++){const r=data[14][i];if(!r[2])continue;goods.push([...Array.from({length:8},(_,j)=>text(r[j])),text(data[15][i]?.[0])]);}
  // Retain the original six public fields in their existing positions; append only category.
- const media=body(13,r=>r[1]).map(mediaPublicRow);
+ const media=filterPublicMediaRows(body(13,r=>r[1]).map(mediaPublicRow));
  const files={
   'event-data.js':['RAY_EVENT_DATA',events], 'profile-data.js':['RAY_PROFILE_DATA',profile], 'notice-data.js':['RAY_NOTICE_DATA',body(5,r=>r[1])],
   'song-data.js':['RAY_SONG_DATA',body(9,r=>r[1])], 'limited-data.js':['RAY_LIMITED_DATA',body(10)], 'lineup-song-data.js':['RAY_LINEUP_SONG_DATA',lineupSongs],
   'discography-data.js':['RAY_DISCOGRAPHY_DATA',body(12,r=>r[1]).map(discographyPublicRow)], 'media-data.js':['RAY_MEDIA_DATA',media], 'goods-data.js':['RAY_GOODS_DATA',goods], 'collections-data.js':['RAY_COLLECTIONS_DATA',body(16,r=>r[2])]
  };
- for(const [name,[,rows]] of Object.entries(files))if(Array.isArray(rows)&&!rows.length)throw Error('Empty generated dataset: '+name);
+ for(const [name,[,rows]] of Object.entries(files))if(name!=='media-data.js'&&Array.isArray(rows)&&!rows.length)throw Error('Empty generated dataset: '+name);
  return {files,summary:{events:events.length,tracks,categoryEntered:events.filter(e=>classificationTokens(e.category).length).length,seriesEntered:events.filter(e=>classificationTokens(e.series).length).length,profiles:profiles.length,accounts:accounts.length,lineups:lineups.length,outfits:outfits.length,forms:forms.length,notices:files['notice-data.js'][1].length,songs:files['song-data.js'][1].length,limited:files['limited-data.js'][1].length,lineupSongs:lineupSongs.length,discography:files['discography-data.js'][1].length,media:files['media-data.js'][1].length,goods:goods.length,collections:files['collections-data.js'][1].length}};
 }
 async function main(){
@@ -88,4 +115,4 @@ async function main(){
  console.log('Generated preview data; no source edits or publication.');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={build,schemas,mediaPublicRow,discographyPublicRow};
+module.exports={build,schemas,mediaPublicRow,discographyPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES};
