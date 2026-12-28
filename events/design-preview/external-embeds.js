@@ -141,7 +141,7 @@
   const hide=document.createElement('button');hide.type='button';hide.className='account-link external-embed-button';hide.textContent='埋め込みを閉じる';hide.hidden=true;
   const status=document.createElement('span');status.className='external-embed-status';status.setAttribute('role','status');status.hidden=true;
   a.before(box);box.append(content,bar);bar.append(button,hide,a,status);
-  a.textContent=spec.label+'を'+spec.name+'で開く';
+  a.textContent=original.startsWith('サブスクリプション（')?original:spec.label+'を'+spec.name+'で開く';
   const entry={spec,key,original,frame:content,button,hide,link:a,status,started:false,generation:0,timer:null,player:null};
   entries.set(box,entry);
   button.addEventListener('click',()=>start(box));hide.addEventListener('click',()=>{clear(box,entry);hide.hidden=true;status.hidden=true;button.focus()});
