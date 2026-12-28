@@ -12,6 +12,7 @@ for(const [oldName,newName] of Object.entries(pages)){
  let html=rewrite(fs.readFileSync(path.join(source,oldName),'utf8'));
  html=html.replace(/ — トップページ試作/g,'').replace(/ デザイン試作/g,'');
  assert.ok(html.includes('noindex,nofollow'),oldName+' must remain non-indexable for review');
+ html=html.replace('</body>','<script src="external-embeds.js" defer></script>\n</body>');
  files.set(newName,html);
 }
 for(const name of [...css,...data])files.set(name,fs.readFileSync(path.join(source,name),'utf8'));
