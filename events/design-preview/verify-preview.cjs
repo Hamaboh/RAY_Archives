@@ -70,6 +70,7 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.equal(count(specialHtml,/class="month-heading"/g),0);
  assert.equal(count(specialHtml,/id="event-year-/g),0);
  assert.ok(special.eval(`JSON.stringify(parseSpecialSetNotes('非公開の備考\\n【特殊セット】RAY Acoustic Set（RAY × 大黒メロンちゃん）\\n【特殊セット】RAY Acoustic Set, RAY BAND SET\\n【特殊セット】Noise(BoB).／月海まお NOISE SET\\n【特殊セット】DJ紬実詩 / DJ酸辣湯麺\\n【その他】非公開'))===JSON.stringify(['RAY Acoustic Set','RAY BAND SET','月海まお NOISE SET／Noise(BoB).','DJ紬実詩／DJ酸辣湯麺'])`));
+ assert.ok(special.eval("JSON.stringify(normalizeSpecialSetNames('RAYPHEX TWIN（RAY IDM SET）, RAYPHEX TWIN, RAY Acoustic Set（RAY × 大黒メロンちゃん）'))===JSON.stringify(['RAYPHEX TWIN（RAY IDM SET）','RAY Acoustic Set'])"));
  assert.ok(special.eval(`(()=>{const e={id:'TEST',performers:'RAY, 月海まお',tracks:[],specialSets:['RAY Acoustic Set','月海まお NOISE SET／Noise(BoB).']};const g=specialSetGroups([e]);return g.length===2&&g[0].artist==='RAY'&&g[1].artist==='月海まお'&&g.every(a=>a.groups[0].rows[0]===e)})()`));
  assert.equal(count(specialHtml,/data-event="/g),special.eval('events.reduce((n,e)=>n+Math.max(1,new Set(e.specialSets||[]).size),0)'));
  assert.equal(count(specialHtml,/<details class="collaboration-group">/g),special.eval('specialSetGroups(events).reduce((n,a)=>n+a.groups.length,0)'));
