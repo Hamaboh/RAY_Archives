@@ -236,7 +236,7 @@ function openEvent(event,trigger,updateUrl=true){
  const url=safeUrl(event.url);
  const tracks=event.tracks.filter(track=>hasValue(track.song));
  const other=info('予約特典',event.benefit)+info('料金',event.price)+(url?'<dt>イベント情報</dt><dd><a href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">該当イベントの告知投稿へ移動する</a></dd>':'');
- content.classList.toggle('no-setlist',!tracks.length);
+ dialog.setAttribute('data-columns',tracks.length?'two':'one');
  content.innerHTML='<section class="event-summary"><h2 id="event-title">'+escapeHtml(event.title)+'</h2><dl class="information">'+info('開演日時',dateLabel(event.date))+info('開催状況',statusLabel(event))+info('会場',event.venue)+info('出演者',normaliseNames(event.performers))+info('衣装',event.outfit)+info('共演者',normaliseNames(event.guests))+'</dl></section>'+(tracks.length?'<section class="event-setlist" aria-labelledby="setlist-title"><h3 class="section-title" id="setlist-title">セットリスト</h3>'+setlistMarkup(tracks)+'</section>':'')+(other?'<section class="other-info" aria-labelledby="other-title"><h3 class="section-title" id="other-title">その他情報</h3><dl class="information">'+other+'</dl></section>':'' );
 
  backgroundState={scrollX:window.scrollX,scrollY:window.scrollY,bodyStyle:document.body.getAttribute('style'),rootBehavior:document.documentElement.style.scrollBehavior};
