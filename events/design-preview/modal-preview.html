@@ -72,13 +72,53 @@ function dateLabel(value){return dateKey(value).slice(0,16);}
 function safeUrl(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}}
 // Split sheet list separators without splitting artists' own punctuation (e.g. Mirror,Mirror).
 const eventNames=value=>[...new Set(String(value??'').split(/,\s+|[，｜\n]+/).map(n=>n.trim()).filter(hasValue))];
-function collaborationGroups(rows){
- const groups=new Map();
- const keyFor=names=>[...names].sort().join('\u001f');
+// Explicitly approved collaboration headings; the event detail retains the original sheet values.
+const collaborationHeadingOverrides={
+ 'category-4':[
+  ['RAY｜甲斐莉乃｜大黒メロンちゃん × NaNoMoRaL','RAY × NaNoMoRaL'],
+  ['RAY × MIGMA SHELTER × レーレ（MIGMA SHELTER）','RAY × MIGMA SHELTER'],
+  ['RAY × 有馬和樹（おとぎ話） × 牛尾健太（おとぎ話）','RAY × おとぎ話'],
+  ['RAY｜大黒メロンちゃん × ゆるめるモ！','RAY × ゆるめるモ！'],
+  ['RAY｜内山結愛 × NUANCE × 川井わか','RAY × NUANCE'],
+  ['RAY｜内山結愛 × 春ねむり','RAY × 春ねむり'],
+  ['RAY｜琴山しずく｜江頭 × Boris','RAY × Boris']
+ ],
+ 'category-5':[
+  ['RAY × amiinA × miyu（amiinA） × MIGMA SHELTER','RAY × amiinA × MIGMA SHELTER'],
+  ['RAY × SAKA-SAMA × 出雲にっき（avandoned） × avandoned','RAY × SAKA-SAMA × avandoned'],
+  ['RAY × さっきの女の子、 × ラストクエスチョン × 乃々宮いぶ（さっきの女の子、）','RAY × さっきの女の子、 × ラストクエスチョン'],
+  ['RAY｜内山結愛｜琴山しずく × tipToe. × airattic','RAY × tipToe. × airattic'],
+  ['RAY｜月海まお｜紬実詩 × tipToe. × airattic','RAY × tipToe. × airattic'],
+  ['RAY × yumegiwa last girl × UTERO × airattic','RAY × yumegiwa last girl × airattic'],
+  ['RAY｜内山結愛 × iVy × TEMPLIME','RAY × iVy × TEMPLIME'],
+  ['RAY｜内山結愛 × Trooper Salute × TØGARÜ','RAY × Trooper Salute × TØGARÜ'],
+  ['RAY｜内山結愛 × SleepInside × Climb The Mind','RAY × SleepInside × Climb The Mind'],
+  ['RAY｜内山結愛｜琴山しずく｜月海まお｜紬実詩 × BELLRING少女ハート × NEKIRU','RAY × BELLRING少女ハート × NEKIRU'],
+  ['RAY｜内山結愛 × computer fight × Marmalade butcher','RAY × computer fight × Marmalade butcher'],
+  ['RAY｜内山結愛 × Enfants × fulusu','RAY × Enfants × fulusu'],
+  ['RAY｜のうまらいず × BELLRING少女ハート','RAY × のうまらいず × BELLRING少女ハート'],
+  ['RAY｜琴山しずく × T.M.P','RAY × hypermoshkotto × T.M.P'],
+  ['RAY｜内山結愛 × Blume popo × 青春群像録','RAY × Blume popo × 青春群像録']
+ ]
+};
+const collaborationKey=(performers,guests)=>JSON.stringify([[...performers].sort(),[...guests].sort()]);
+function headingParts(label){
+ const [performers,...guests]=label.split(' × ');
+ return [eventNames(performers),guests];
+}
+function collaborationGroups(rows,category=view){
+ const groups=new Map(),overrides=new Map();
+ for(const [source,target] of collaborationHeadingOverrides[category]||[]){
+  const targetKey=collaborationKey(...headingParts(target));
+  const corrected={key:targetKey,label:target};
+  overrides.set(collaborationKey(...headingParts(source)),corrected);
+  overrides.set(targetKey,corrected);
+ }
  for(const event of rows){
   const performers=eventNames(event.performers),guests=eventNames(event.guests);
-  const key=JSON.stringify([keyFor(performers),keyFor(guests)]);
-  if(!groups.has(key))groups.set(key,{label:[performers.join('｜'),...guests].filter(Boolean).join(' × ')||'出演者情報未確認',rows:[]});
+  const sourceKey=collaborationKey(performers,guests);
+  const {key,label}=overrides.get(sourceKey)||{key:sourceKey,label:[performers.join('｜'),...guests].filter(Boolean).join(' × ')||'出演者情報未確認'};
+  if(!groups.has(key))groups.set(key,{label,rows:[]});
   groups.get(key).rows.push(event);
  }
  return [...groups.values()];
@@ -112,7 +152,7 @@ function renderList(){
 function setlistMarkup(tracks){
  const showArtists=tracks.some(track=>hasValue(track.artist)&&String(track.artist).trim()!=='RAY');
  const groups=new Map();
- tracks.forEach(track=>{const key=JSON.stringify([track.type,track.form]);if(!groups.has(key))groups.set(key,{type:track.type,form:track.form,tracks:[]});groups.get(key).tracks.push(track);});
+ tracks.forEach(track=>{const key=String(track.type??'').trim();if(!groups.has(key))groups.set(key,{type:key,tracks:[]});groups.get(key).tracks.push(track);});
  return [...groups.values()].map(group=>'<section class="set-group">'+(group.type&&group.type!=='-'?'<h4>'+escapeHtml(group.type)+'</h4>':'')+'<ol class="track-list'+(showArtists?' has-artists':'')+'">'+group.tracks.map(track=>'<li><span class="track-number">'+escapeHtml(track.order)+'</span><span class="track-name">'+escapeHtml(track.song)+'</span>'+(showArtists?'<span class="track-artist">'+escapeHtml(hasValue(track.artist)?normaliseNames(track.artist):'')+'</span>':'')+'</li>').join('')+'</ol></section>').join('');
 }
 let opener=null,backgroundState=null,pointerStartedOutside=false,openedEventId=null,historyNavigating=false;
