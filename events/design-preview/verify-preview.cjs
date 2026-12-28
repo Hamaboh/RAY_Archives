@@ -62,10 +62,31 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  const forms=run('forms-preview.html');assert.equal(count(forms.nodes['#forms-list'].innerHTML,/<h3>RAY BAND SET<\/h3>/g),1);
  const profile=run('profile-preview.html');assert.ok(profile.nodes['#profile-outfits'].innerHTML.includes('outfit-row'));assert.equal(profile.eval("field('TEST','')"),'');assert.equal(profile.eval("field('TEST','未登録')"),'');assert.ok(profile.eval("field('TEST',0)").includes('0'));
  const discography=run('discography-preview.html');assert.ok(discography.eval('RAY_DISCOGRAPHY_DATA.every(r=>r.length<=13)'));
- const media=run('media-preview.html');assert.ok(media.eval('RAY_MEDIA_DATA.every(r=>r.length<=6)'));
- assert.ok(!media.nodes['#record-list'].innerHTML.includes('アーティスト別に見る'));
- assert.ok(media.nodes['#record-list'].innerHTML.includes('発信年別に見る'));
- assert.ok(media.eval('allMedia.every(t=>mediumGroups.some(g=>mediaGroup(t,g)))'));
+ const {schemas,mediaPublicRow}=require('./sync-preview.cjs');
+ assert.deepEqual(schemas.find(s=>s[0]==='メディア情報'),['メディア情報','A:G',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL']]);
+ assert.deepEqual(mediaPublicRow(['date','title','medium','category','account','artist','url','not-public']),['date','title','medium','account','artist','url','category']);
+ assert.deepEqual(mediaPublicRow(['date','title','medium']),['date','title','medium','','','','']);
+ const media=run('media-preview.html');assert.ok(media.eval('RAY_MEDIA_DATA.every(r=>r.length<=7)'));
+ const menu=media.nodes['#record-list'].innerHTML;
+ assert.ok(!menu.includes('すべてのメディア情報'));assert.ok(!menu.includes('アーティスト別に見る'));assert.ok(!menu.includes('発信年別に見る'));
+ assert.ok(menu.includes('<h2>RAY</h2>'));assert.ok(menu.includes('<h2>春音友希</h2>'));assert.ok(menu.includes('<h2>大黒メロンちゃん</h2>'));assert.ok(menu.includes('<h2>ねりね</h2>'));
+ const parsed=media.eval(`JSON.stringify([
+ mediaCategories(''),mediaCategories('配信（ライブ）, 配信（トーク）'),
+ mediaCategories('"Official Music Video, 音源 など"'),mediaCategories('その他'),mediaCategories('ライブ動画, ライブ動画'),
+ rowArtists(['','','','','内山結愛, 琴山しずく']),rowArtists(['','','','','-']),
+ rowArtists(['','','','','RAY, のうまらいず'])
+ ])`);
+ assert.deepEqual(JSON.parse(parsed),[['その他'],['配信（ライブ）','配信（トーク）'],['Official Music Video, 音源 など'],['その他'],['ライブ動画'],['内山結愛','琴山しずく'],['__other_artists__'],['RAY','__other_artists__']]);
+ assert.ok(media.eval('rows.every(row=>rowArtists(row).every(artist=>mediaCategories(row[6]).every(category=>artistCategories.get(artist).has(category))))'));
+ const mediaGroups=JSON.parse(media.eval('JSON.stringify([...artistCategories].flatMap(([artist,categories])=>[...categories].map(category=>({artist,category,count:rows.filter(row=>rowArtists(row).includes(artist)&&mediaCategories(row[6]).includes(category)).length}))))'));
+ const mediaCategory=mediaGroups.find(g=>g.category!=='その他')||mediaGroups[0];
+ if(mediaCategory){
+  const selected=run('media-preview.html','?view=category&artist='+encodeURIComponent(mediaCategory.artist)+'&key='+encodeURIComponent(mediaCategory.category));
+  assert.equal(count(selected.nodes['#record-list'].innerHTML,/data-record="/g),mediaCategory.count);
+  assert.ok(selected.nodes['#page-title'].textContent.includes(mediaCategory.category));
+ }
+ const mediaOther=run('media-preview.html','?view=category&artist=RAY&key='+encodeURIComponent('その他'));
+ assert.equal(count(mediaOther.nodes['#record-list'].innerHTML,/data-record="/g),mediaOther.eval('rows.filter(row=>rowArtists(row).includes("RAY")&&mediaCategories(row[6]).includes("その他")).length'));
  const mediaYear=run('media-preview.html','?view=year&key=2025');assert.equal(count(mediaYear.nodes['#record-list'].innerHTML,/data-record="/g),mediaYear.eval('rows.filter(r=>dateKey(r[0]).startsWith("2025/")).length'));
  const mediaGroup=run('media-preview.html','?view=medium-group&key=video');assert.equal(count(mediaGroup.nodes['#record-list'].innerHTML,/data-record="/g),mediaGroup.eval('rows.filter(r=>matchesMedium(r,groupsById.get("video"))).length'));
  assert.ok(discography.nodes['#record-list'].innerHTML.includes('<h3>Single</h3>'));assert.ok(discography.nodes['#record-list'].innerHTML.includes('<h3>Album</h3>'));
