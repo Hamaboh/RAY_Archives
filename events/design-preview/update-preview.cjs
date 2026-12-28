@@ -51,7 +51,9 @@ function main(){
    const title=String(row[3]??'').normalize('NFKC').trim();
    return !/T\s*\.\s*M\s*\.\s*P\s*\.?\s*Remix/i.test(title)&&title!=='maboroshi(ピューパ!! cover Produced by RAY)';
   }).length;
-  if(!allowRemovals&&(changes.removed.length||counts.some(x=>x.dataset==='limited-data.js'?limitedInScope(stage)<limitedInScope(source):x.dataset!=='media-data.js'&&x.after<x.before)))throw Error('Data removal detected. Review the summary, then use --allow-removals only if intentional.');
+  // Identical activity-form rows may be deduplicated without removing any information.
+  const profileInScope=dir=>{const p=loadData(dir,'profile-data.js');return length(p)-p.forms.length+new Set(p.forms.map(row=>JSON.stringify(row))).size;};
+  if(!allowRemovals&&(changes.removed.length||counts.some(x=>x.dataset==='limited-data.js'?limitedInScope(stage)<limitedInScope(source):x.dataset==='profile-data.js'?profileInScope(stage)<profileInScope(source):x.dataset!=='media-data.js'&&x.after<x.before)))throw Error('Data removal detected. Review the summary, then use --allow-removals only if intentional.');
   const files=[...generated,...fs.readdirSync(path.join(stage,'release-preview')).map(n=>path.join('release-preview',n))];
   const modified=[];
   fs.mkdirSync(path.join(source,'release-preview'),{recursive:true});
