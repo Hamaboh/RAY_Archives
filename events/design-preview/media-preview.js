@@ -41,6 +41,33 @@ const artistCategories=new Map([...mediaArtists,otherArtist].map(artist=>[artist
 for(const row of rows)for(const artist of rowArtists(row))for(const category of mediaCategories(row[6]))artistCategories.get(artist).add(category);
 const artistParam=params.get('artist')??'';
 const categoryLink=(artist,category)=>'<a class="directory-card" href="'+page+'?view=category&amp;artist='+encodeURIComponent(artist)+'&amp;key='+encodeURIComponent(category)+'">'+esc(category)+'</a>';
+const songMediaKeys=new Set(['Official Music Video, 音源 など','ライブ動画']);
+const mediaDateSort=(a,b)=>dateKey(a.row[0]).localeCompare(dateKey(b.row[0]))||a.index-b.index;
+const mediaSongNames=row=>{
+ // Sheets' related-song dropdown is authoritative, including multiple values.
+ const explicit=[...new Set(String(row[7]??'').split(/[,\n]+/).map(v=>v.trim()).filter(present))];
+ if(explicit.length)return explicit;
+ // Only use clearly marked single-song live titles when the source field is empty.
+ const title=String(row[1]??''), m=title.match(/^ライブ動画((?:「[^」]+」)+)/);
+ const names=m?[...m[1].matchAll(/「([^」]+)」/g)].map(x=>x[1]).filter(v=>!/プロデュースパート|ノイズ生演奏/.test(v)):[];
+ return [...new Set(names)];
+};
+function mediaSongGroups(records){
+ const groups=new Map(),other=[];
+ for(const item of records.slice().sort(mediaDateSort)){const songs=mediaSongNames(item.row);if(!songs.length){other.push(item);continue;}for(const song of songs){if(!groups.has(song))groups.set(song,[]);groups.get(song).push(item);}}
+ if(other.length)groups.set('公演全編・楽曲未特定',other);
+ return [...groups];
+}
+const mediaAvailability=row=>/非公開/.test(String(row[1]??''))?'非公開':String(row[8]??'');
+const mediaRow=({row,index})=>'<button class="data-row" type="button" data-record="'+index+'" aria-haspopup="dialog" aria-controls="record-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+(mediaAvailability(row)?' <small class="status-badge">'+esc(mediaAvailability(row))+'</small>':'')+'</span>'+listField('媒体',namesText(row[2]),'composer')+'</button>';
+const mediaSection=(title,items)=>'<section class="content-section">'+(title?'<h2>'+esc(title)+'</h2>':'')+'<div class="data-head" aria-hidden="true"><span>発信日</span><span>タイトル</span><span>媒体</span></div><div class="list-rows">'+items.map(mediaRow).join('')+'</div></section>';
+function renderMediaRecords(records,category){
+ if(!records.length)return '<p class="reading">該当する登録情報はありません。</p>';
+ if(songMediaKeys.has(category))return mediaSongGroups(records).map(([title,items])=>mediaSection(title,items)).join('');
+ if(category==='ワンマンライブ解説')return mediaSection('',records.slice().sort(mediaDateSort));
+ return timelineSections(records,row=>row[0],mediaRow,['発信日','タイトル','媒体']);
+}
+
 if(!rows.length){
  list.innerHTML='<p class="reading">メディア情報は公開準備中です。</p>';
 }else if(!view){
@@ -52,6 +79,6 @@ if(!rows.length){
  const records=rows.map((row,index)=>({row,index})).filter(({row})=>accept(row));
  document.querySelector('#page-title').textContent=view==='category'?mediaArtistLabel(artistParam)+'｜'+key:view==='all'?'すべてのメディア情報':view==='year'?key+'年のメディア情報':(group?.[1]||key)+'のメディア情報';
  const back='<p><a class="archive-return" href="media-preview.html">メディアのメニューへ戻る</a></p>';
- list.innerHTML=back+timelineSections(records,row=>row[0],({row,index})=>'<button class="data-row" type="button" data-record="'+index+'" aria-haspopup="dialog" aria-controls="record-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+'</span>'+listField('媒体',namesText(row[2]),'composer')+'</button>',['発信日','タイトル','媒体'])+back;
+ list.innerHTML=back+renderMediaRecords(records,view==='category'?key:'')+back;
  attachRecordDetails(rows,([date,title,medium,account,artist,url])=>'<h2 id="record-title">'+esc(title)+'</h2><dl class="info">'+field('発信日',dateText(date))+field('媒体',namesText(medium))+field('アカウント名',namesText(account))+field('アーティスト名',namesText(artist))+'</dl><div class="account-links">'+linkGroup(url,'メディアを開く')+'</div>');
 }
