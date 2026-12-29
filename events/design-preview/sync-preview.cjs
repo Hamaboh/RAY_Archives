@@ -108,7 +108,7 @@ function youtubeId(value){
  const id=u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})/)?.[1]||'';return /^[A-Za-z0-9_-]{11}$/.test(id)?id:'';}catch{return '';}
 }
 async function checkMediaAvailability(rows,fetcher=fetch){
- const targets=rows.filter(r=>approvedMediaCategories(r[6],new Set(['Official Music Video, 音源 など'])).length);
+ const targets=rows; // All already-approved public media categories, not just music videos.
  const ids=new Set(targets.flatMap(r=>text(r[5]).split(/[,\n]\s*(?=https?:)/).map(youtubeId).filter(Boolean)));
  const statuses=new Map(),queue=[...ids];
  await Promise.all(Array.from({length:Math.min(6,queue.length)},async()=>{while(queue.length){const id=queue.shift();try{
