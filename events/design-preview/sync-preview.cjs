@@ -20,13 +20,13 @@ const schemas=[
  ['アカウント','A:C',['名前','媒体','URL']],['体制','A:F',['活動開始日','活動終了日','活動期間','体制（非公式）','メンバー（五十音順）','詳細']],['衣装','A:C',['衣装披露日','衣装名','URL']],['活動形態','A:D',['初演日','アーティスト名','活動形態名','メンバー']],['お知らせ','A:C',['発信日','お知らせ','URL']],
  ['イベント出演情報','A:N',['イベントID','延期','中止','開演日時','公演名','国・都道府県','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL','備考']],['イベント出演情報','O:P',['カテゴリー','企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
  ['オリジナル楽曲','A:K',['初披露日','楽曲名','アーティスト名','披露形態','種別','原曲アーティスト','作詞','作曲','編曲','振付','アレンジver.']],['限定披露','A:E',['開演日時','出演者','形態','楽曲名','原曲アーティスト']],['体制別披露楽曲（RAY）','A:Z',null],
- ['ディスコグラフィー','A:K',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','OTOTOY','URL','購入特典']],['メディア情報','A:G',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL']],['グッズ情報','A:H',['発売日（物販・店舗）','発売日（オンライン）','グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト']],['グッズ情報','J:J',['発売開始イベント']],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
+ ['ディスコグラフィー','A:K',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','OTOTOY','URL','購入特典']],['メディア情報','A:I',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL','開演日時','関連楽曲']],['グッズ情報','A:H',['発売日（物販・店舗）','発売日（オンライン）','グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト']],['グッズ情報','J:J',['発売開始イベント']],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
 ];
 const text=v=>String(v??'');
-// Public fields: date, title, medium, account, artist, URL, manual category. No event linkage or other columns.
+// Public fields: date, title, medium, account, artist, URL, manual category, related songs. Never expose event-linkage column H.
 // The source now consolidates streaming links in I (OTOTOY). Preserve existing public row positions and exclude notes.
 const discographyPublicRow=r=>[...Array.from({length:8},(_,i)=>text(r[i])),'','',text(r[8]),text(r[9]),text(r[10])];
-const mediaPublicRow=r=>[r[0],r[1],r[2],r[4],r[5],r[6],r[3]].map(text);
+const mediaPublicRow=r=>[r[0],r[1],r[2],r[4],r[5],r[6],r[3],r[8]].map(text);
 // Fail closed: only categories explicitly approved by the site owner may be exported.
 // Add exact spreadsheet category names here when the owner approves their publication.
 const PUBLIC_MEDIA_CATEGORIES=Object.freeze(["#内山結愛一日一アルバム","#ライヴコット","ライブ動画","Official Music Video, 音源 など","ワンマンライブ解説","名盤ディスクレビューnote"]);
@@ -49,7 +49,7 @@ function filterPublicMediaRows(rows,approved=PUBLIC_MEDIA_CATEGORIES){
   const categories=approvedMediaCategories(row[6],allowed);
   if(!categories.length)continue;
   const encoded=categories.map(c=>/[,\n"]/.test(c)?'"'+c.replaceAll('"','""')+'"':c).join(', ');
-  result.push([...row.slice(0,6),encoded]);
+  result.push([...row.slice(0,6),encoded,...row.slice(7,9)]);
  }
  return result;
 }
@@ -91,7 +91,7 @@ function build(payload){
  if(matrix[0].slice(lineups.length+1).some(Boolean))throw Error('Unmatched matrix lineup columns');
  const lineupSongs=matrix.slice(7).filter(r=>r[0]).map(r=>[r[0],...lineups.map((_,i)=>bool(r[i+1],r[0]))]);
  const goods=[];for(let i=1;i<data[14].length;i++){const r=data[14][i];if(!r[2])continue;goods.push([...Array.from({length:8},(_,j)=>text(r[j])),text(data[15][i]?.[0])]);}
- // Retain the original six public fields in their existing positions; append only category.
+ // Keep existing positions and append the manually registered related songs.
  const media=filterPublicMediaRows(body(13,r=>r[1]).map(mediaPublicRow));
  const files={
   'event-data.js':['RAY_EVENT_DATA',events], 'profile-data.js':['RAY_PROFILE_DATA',profile], 'notice-data.js':['RAY_NOTICE_DATA',body(5,r=>r[1])],
@@ -101,6 +101,25 @@ function build(payload){
  for(const [name,[,rows]] of Object.entries(files))if(name!=='media-data.js'&&Array.isArray(rows)&&!rows.length)throw Error('Empty generated dataset: '+name);
  return {files,summary:{events:events.length,tracks,categoryEntered:events.filter(e=>classificationTokens(e.category).length).length,seriesEntered:events.filter(e=>classificationTokens(e.series).length).length,profiles:profiles.length,accounts:accounts.length,lineups:lineups.length,outfits:outfits.length,forms:forms.length,notices:files['notice-data.js'][1].length,songs:files['song-data.js'][1].length,limited:files['limited-data.js'][1].length,lineupSongs:lineupSongs.length,discography:files['discography-data.js'][1].length,media:files['media-data.js'][1].length,goods:goods.length,collections:files['collections-data.js'][1].length}};
 }
+// Only metadata requests: no audio/video downloads, and never infer private from transient errors.
+function youtubeId(value){
+ try{const u=new URL(value);if(u.hostname==='youtu.be')return /^[A-Za-z0-9_-]{11}$/.test(u.pathname.slice(1))?u.pathname.slice(1):'';
+ if(!['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname))return '';
+ const id=u.searchParams.get('v')||u.pathname.match(/^\/(?:shorts|live|embed)\/([A-Za-z0-9_-]{11})/)?.[1]||'';return /^[A-Za-z0-9_-]{11}$/.test(id)?id:'';}catch{return '';}
+}
+async function checkMediaAvailability(rows,fetcher=fetch){
+ const targets=rows.filter(r=>approvedMediaCategories(r[6],new Set(['Official Music Video, 音源 など'])).length);
+ const ids=new Set(targets.flatMap(r=>text(r[5]).split(/[,\n]\s*(?=https?:)/).map(youtubeId).filter(Boolean)));
+ const statuses=new Map(),queue=[...ids];
+ await Promise.all(Array.from({length:Math.min(6,queue.length)},async()=>{while(queue.length){const id=queue.shift();try{
+ const params=new URLSearchParams({url:'https://www.youtube.com/watch?v='+id,format:'json'});
+ const res=await fetcher('https://www.youtube.com/oembed?'+params,{signal:AbortSignal.timeout(6000)});
+ if(res.status===401||res.status===404)statuses.set(id,'閲覧制限・削除・非公開等');
+ else if(res.ok)statuses.set(id,'');
+ }catch{/* temporary upstream failure is not a private-video signal */}}}));
+ for(const row of targets){const urls=text(row[5]).split(/[,\n]\s*(?=https?:)/).map(youtubeId).filter(Boolean);if(urls.some(id=>statuses.get(id)))row[8]='閲覧制限・削除・非公開等';}
+}
+
 async function main(){
  const args=process.argv.slice(2),dryRun=args.includes('--dry-run'),inputIndex=args.indexOf('--input');let payload;
  if(inputIndex!==-1){if(!args[inputIndex+1])throw Error('--input requires a JSON path');payload=JSON.parse(fs.readFileSync(args[inputIndex+1],'utf8'));}
@@ -110,9 +129,10 @@ async function main(){
   const response=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+spreadsheet+'/values:batchGet?'+params,{headers:{Authorization:'Bearer '+token}});if(!response.ok)throw Error('Sheets read failed: HTTP '+response.status);payload=await response.json();
  }
  const {files,summary}=build(payload);console.log(JSON.stringify(summary,null,2));if(dryRun)return;
+ if(inputIndex===-1)await checkMediaAvailability(files['media-data.js'][1]);
  // All source validation completes before any generated data is replaced.
  const tmp=[];try{for(const [name,[constant,value]] of Object.entries(files)){const dest=path.join(__dirname,name),temp=dest+'.sync-'+process.pid;const serialized=Array.isArray(value)?'[\n'+value.map(v=>JSON.stringify(v)).join(',\n')+'\n]':JSON.stringify(value);fs.writeFileSync(temp,'const '+constant+' = '+serialized+';\n',{flag:'wx'});tmp.push([temp,dest]);}for(const [temp,dest] of tmp)fs.renameSync(temp,dest);}finally{for(const [temp] of tmp)if(fs.existsSync(temp))fs.unlinkSync(temp);}
  console.log('Generated preview data; no source edits or publication.');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={build,schemas,mediaPublicRow,discographyPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES};
+module.exports={build,schemas,mediaPublicRow,discographyPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES,checkMediaAvailability,youtubeId};
