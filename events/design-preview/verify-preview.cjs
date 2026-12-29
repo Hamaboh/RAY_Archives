@@ -173,7 +173,7 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.ok(legacyStats.eval(`(()=>{const m=chartModel([{event:{date:'2019/05/01 12:30:00'},song:'A'},{event:{date:'2019/05/01 18:30:00'},song:'B'},{event:{date:'2020/05/01 12:30:00'},song:'A'}]);return m.x(1)-m.x(0)===m.x(2)-m.x(1)&&m.x(2)-m.x(1)===m.x(3)-m.x(2)&&JSON.stringify(statLinePoints(m.series[0],m))==='[[0,0],[1,1],[2,1],[3,2]]';})()`));
  assert.ok(legacyStats.nodes['#statistics-content'].innerHTML.match(/id="stat-line-0" d="M[^"]+L/));
  assert.ok(legacyStats.eval('statCountAt([[100,2],[200,3]],99)===0&&statCountAt([[100,2],[200,3]],100)===2&&statCountAt([[100,2],[200,3]],200)===3'));
- assert.ok(count(legacyStats.nodes['#statistics-content'].innerHTML,/class="stat-row"/g)>0);
+ assert.ok(count(legacyStats.nodes['#statistics-content'].innerHTML,/class="stat-row stat-row-linked"/g)>0);
  const desiredArtists=['RAY','内山結愛','甲斐莉乃','白川さやか','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希','のうまらいず'];
  assert.deepEqual(JSON.parse(setlistStats.eval('JSON.stringify(artists)')),desiredArtists);
  const menuHtml=setlistStats.nodes['#statistics-content'].innerHTML;
@@ -191,7 +191,17 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
   assert.equal(lastPage.eval('entries.filter(x=>x.artist===artist).length'),expected);
   assert.ok([...lastPage.nodes['#statistics-content'].innerHTML.matchAll(/<time>(.*?)<\/time>/g)].map(m=>m[1]).every((d,i,arr)=>i===0||arr[i-1]>=d));
   assert.ok([...countPage.nodes['#statistics-content'].innerHTML.matchAll(/class="stat-number">(\d+)回/g)].map(m=>Number(m[1])).every((n,i,arr)=>i===0||arr[i-1]>=n));
-  assert.ok(!countPage.nodes['#statistics-content'].innerHTML.includes('view=song')&&!lastPage.nodes['#statistics-content'].innerHTML.includes('view=song'));
+  assert.equal(count(countPage.nodes['#statistics-content'].innerHTML,/class="stat-event-link"/g),count(countPage.nodes['#statistics-content'].innerHTML,/class="stat-row stat-row-linked"/g));
+  assert.ok(!lastPage.nodes['#statistics-content'].innerHTML.includes('view=song'));
+ }
+ // The existing song list route keeps exact-credit links; statistics links include joint credits and matching lineup.
+ const samples=JSON.parse(stats.eval(`JSON.stringify([entries.find(x=>x.artist==='RAY'),entries.find(x=>x.artist!=='RAY'&&statCredits(x.track.artist).length>1)].map(x=>({artist:x.artist,song:x.song})))`));
+ for(const item of [...samples,{...samples[0],lineup:'0'}]){
+  const p=new URLSearchParams({view:'song',artist:item.artist,song:item.song,source:'statistics'});if(item.lineup!==undefined)p.set('lineup',item.lineup);
+  const eventPage=run('modal-preview.html','?'+p.toString());
+  const matches=JSON.parse(stats.eval(`JSON.stringify([...new Set(entries.filter(x=>x.artist===${JSON.stringify(item.artist)}&&x.song===${JSON.stringify(item.song)}&&(${JSON.stringify(item.lineup??'')}===''||statLineup(x.event,x.track)===Number(${JSON.stringify(item.lineup??'')}))).map(x=>x.event.id))].sort())`));
+  assert.deepEqual(JSON.parse(eventPage.eval('JSON.stringify(events.map(e=>e.id).sort())')),matches);
+  assert.ok(eventPage.nodes['.archive-return'].getAttribute('href').includes('statistics-preview.html?view=count'));
  }
  assert.ok(run('statistics-preview.html','?view=year&year=2026').nodes['#statistics-content'].innerHTML.includes('該当する一覧がありません'));
 
