@@ -22,28 +22,37 @@ function statTimeline(list){
 function statCountAt(points,t){let lo=0,hi=points.length;while(lo<hi){const m=(lo+hi)>>1;if(points[m][0]<=t)lo=m+1;else hi=m;}return lo?points[lo-1][1]:0;}
 function chartModel(list){
  const series=statTimeline(list);if(!series.length)return null;
- const dates=[...new Set(series.flatMap(s=>s.points.map(p=>p[0])))].sort((a,b)=>a-b),start=dates[0]-86400000,end=dates[dates.length-1],rawMax=Math.max(...series.map(s=>s.total)),step=Math.max(1,Math.ceil(rawMax/5)),max=Math.ceil(rawMax/step)*step;
- const x=t=>68+906*(t-start)/(end-start),y=n=>355-335*n/max;
- return {series,dates,start,end,step,max,x,y};
+ const dates=[...new Set(series.flatMap(s=>s.points.map(p=>p[0])))].sort((a,b)=>a-b),positions=new Map(dates.map((t,i)=>[t,i+1])),rawMax=Math.max(...series.map(s=>s.total)),step=Math.max(1,Math.ceil(rawMax/5)),max=Math.ceil(rawMax/step)*step;
+ // The x coordinate is the ordinal of the performance, not elapsed clock time.
+ const x=i=>68+906*i/dates.length,y=n=>355-335*n/max;
+ return {series,dates,positions,step,max,x,y};
+}
+function statLinePoints(s,m){
+ // Omit only redundant collinear points. Each event still has an exact cumulative value.
+ const points=[[0,0]];let previousIndex=0,previousCount=0;
+ for(const [t,n] of s.points){const i=m.positions.get(t);if(i-1>previousIndex)points.push([i-1,previousCount]);points.push([i,n]);previousIndex=i;previousCount=n;}
+ if(previousIndex<m.dates.length)points.push([m.dates.length,previousCount]);return points;
 }
 function renderStatChart(list){
- const m=chartModel(list);if(!m)return '';const {series,dates,start,end,step,max,x,y}=m;
+ const m=chartModel(list);if(!m)return '';const {series,dates,step,max,x,y}=m;
  let grid='';for(let n=0;n<=max;n+=step)grid+='<line x1="68" x2="974" y1="'+y(n)+'" y2="'+y(n)+'"/><text x="59" y="'+(y(n)+4)+'" text-anchor="end">'+n+'</text>';
- for(let i=0;i<=4;i++){const t=start+(end-start)*i/4;grid+='<text x="'+x(t)+'" y="382" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'">'+statTimeLabel(t).slice(0,10)+'</text>';}
- const paths=series.map((s,i)=>'<path id="stat-line-'+i+'" d="M68,355'+s.points.map(([t,n])=>'H'+x(t).toFixed(2)+'V'+y(n).toFixed(2)).join('')+'H974" stroke="'+s.color+'" fill="none" vector-effect="non-scaling-stroke"/>').join('');
- return '<section class="content-section stat-chart"><h2>楽曲別の累積披露回数</h2><p class="reading">各折れ線は1楽曲。カーソルを合わせるかタップすると、その時点の累積回数を確認できます。</p><label for="stat-song-select">楽曲を選択して強調表示</label><select id="stat-song-select"><option value="">すべての楽曲</option>'+series.map((s,i)=>'<option value="'+i+'">'+esc(s.song)+'</option>').join('')+'</select><div id="stat-chart-readout" class="stat-chart-readout" aria-live="polite">グラフを操作すると披露回数を表示します。</div><svg id="stat-chart-svg" viewBox="0 0 1000 420" role="img" aria-label="楽曲別の累積披露回数。横軸は開演日時、縦軸は披露回数、起点は0回。"><g class="stat-chart-grid">'+grid+'</g><g class="stat-chart-lines">'+paths+'</g><line id="stat-chart-cursor" x1="68" x2="68" y1="20" y2="355" stroke="#777" stroke-dasharray="4 4" visibility="hidden"/><text x="520" y="414" text-anchor="middle">開演日時</text><text x="15" y="188" text-anchor="middle" transform="rotate(-90 15 188)">披露回数</text></svg><label for="stat-date-slider">開演日時を選択</label><input id="stat-date-slider" type="range" min="0" max="'+(dates.length-1)+'" value="0" step="1"></section>';
+ grid+='<text x="59" y="381" text-anchor="end">起点</text>';
+ const ticks=[...new Set(Array.from({length:5},(_,i)=>Math.round(1+(dates.length-1)*i/4)))];
+ for(const i of ticks){const label=statTimeLabel(dates[i-1]).split(' '),anchor=i===dates.length?'end':i===1?'start':'middle';grid+='<line x1="'+x(i)+'" x2="'+x(i)+'" y1="355" y2="363"/><text x="'+x(i)+'" y="382" text-anchor="'+anchor+'">'+label[0]+'<tspan x="'+x(i)+'" dy="19">'+label[1]+'</tspan></text>';}
+ const paths=series.map((s,i)=>'<path id="stat-line-'+i+'" d="'+statLinePoints(s,m).map(([index,n],j)=>(j?'L':'M')+x(index).toFixed(3)+','+y(n).toFixed(3)).join(' ')+'" stroke="'+s.color+'" fill="none" vector-effect="non-scaling-stroke"/>').join('');
+ return '<section class="content-section stat-chart"><h2>楽曲別の累積披露回数</h2><p class="reading">公演の開演日時を等間隔に並べ、各公演時点の累積回数を直線で結んでいます。カーソルを合わせるかタップすると、最も近い公演日時の回数を確認できます。</p><label for="stat-song-select">楽曲を選択して強調表示</label><select id="stat-song-select"><option value="">すべての楽曲</option>'+series.map((s,i)=>'<option value="'+i+'">'+esc(s.song)+'</option>').join('')+'</select><div id="stat-chart-readout" class="stat-chart-readout" aria-live="polite">グラフを操作すると披露回数を表示します。</div><svg id="stat-chart-svg" viewBox="0 0 1000 440" role="img" aria-label="楽曲別の累積披露回数。横軸は開演日時の順番、縦軸は披露回数、起点は0回。"><g class="stat-chart-grid">'+grid+'</g><g class="stat-chart-lines">'+paths+'</g><line id="stat-chart-cursor" x1="68" x2="68" y1="20" y2="355" stroke="#777" stroke-dasharray="4 4" visibility="hidden"/><circle id="stat-chart-point" cx="68" cy="355" r="4" stroke="#fff" stroke-width="1.5" visibility="hidden"/><text x="520" y="432" text-anchor="middle">開演日時（公演順）</text><text x="15" y="188" text-anchor="middle" transform="rotate(-90 15 188)">披露回数</text></svg><label for="stat-date-slider">開演日時を選択</label><input id="stat-date-slider" type="range" min="0" max="'+dates.length+'" value="0" step="1"></section>';
 }
 function attachStatChart(list){
- const m=chartModel(list);if(!m)return;const {series,dates,start,end,max,x}=m;
- const svg=document.querySelector('#stat-chart-svg'),select=document.querySelector('#stat-song-select'),slider=document.querySelector('#stat-date-slider'),readout=document.querySelector('#stat-chart-readout'),cursor=document.querySelector('#stat-chart-cursor'),lines=series.map((s,i)=>document.querySelector('#stat-line-'+i));
- let last=dates[0],lastY=max;
- function show(t,y){last=t;lastY=y;const selected=select.value?Number(select.value):-1,values=series.map((s,i)=>({s,i,n:statCountAt(s.points,t)})),active=selected>=0?values[selected]:values.reduce((a,b)=>Math.abs(b.n-y)<Math.abs(a.n-y)?b:a);
-  cursor.setAttribute('x1',x(t));cursor.setAttribute('x2',x(t));cursor.setAttribute('visibility','visible');readout.textContent=statTimeLabel(t)+' ｜ '+active.s.song+'：'+active.n+'回';
+ const m=chartModel(list);if(!m)return;const {series,dates,max,x,y}=m;
+ const svg=document.querySelector('#stat-chart-svg'),select=document.querySelector('#stat-song-select'),slider=document.querySelector('#stat-date-slider'),readout=document.querySelector('#stat-chart-readout'),cursor=document.querySelector('#stat-chart-cursor'),point=document.querySelector('#stat-chart-point'),lines=series.map((s,i)=>document.querySelector('#stat-line-'+i));
+ let last=0,lastY=max;
+ function show(index,level){last=index;lastY=level;const t=index?dates[index-1]:-Infinity,selected=select.value?Number(select.value):-1,values=series.map((s,i)=>({s,i,n:statCountAt(s.points,t)})),active=selected>=0?values[selected]:values.reduce((a,b)=>Math.abs(b.n-level)<Math.abs(a.n-level)?b:a);
+  slider.value=String(index);cursor.setAttribute('x1',x(index));cursor.setAttribute('x2',x(index));cursor.setAttribute('visibility','visible');point.setAttribute('cx',x(index));point.setAttribute('cy',y(active.n));point.setAttribute('fill',active.s.color);point.setAttribute('visibility','visible');readout.textContent=(index?statTimeLabel(t):'起点（披露前）')+' ｜ '+active.s.song+'：'+active.n+'回';
   lines.forEach((line,i)=>{line.style.opacity=selected<0||selected===i?'0.85':'0.12';line.style.strokeWidth=active.i===i?'3':'1.3';});
  }
- function pointer(e){const r=svg.getBoundingClientRect(),scale=Math.min(r.width/1000,r.height/420),xx=(e.clientX-r.left-(r.width-1000*scale)/2)/scale,yy=(e.clientY-r.top-(r.height-420*scale)/2)/scale;if(!Number.isFinite(xx)||xx<68||xx>974||yy<20||yy>355)return;show(start+(end-start)*(xx-68)/906,max*(355-yy)/335);}
+ function pointer(e){const r=svg.getBoundingClientRect(),scale=Math.min(r.width/1000,r.height/440),xx=(e.clientX-r.left-(r.width-1000*scale)/2)/scale,yy=(e.clientY-r.top-(r.height-440*scale)/2)/scale;if(!Number.isFinite(xx)||xx<68||xx>974||yy<20||yy>355)return;show(Math.round((xx-68)/906*dates.length),max*(355-yy)/335);}
  svg.addEventListener('pointermove',pointer);svg.addEventListener('pointerdown',pointer);
- select.addEventListener('change',()=>show(last,lastY));slider.addEventListener('input',()=>show(dates[Number(slider.value)],max));
+ select.addEventListener('change',()=>show(last,lastY));slider.addEventListener('input',()=>show(Number(slider.value),lastY));
 }
 if(view){
  document.querySelector('#statistics-breadcrumb').innerHTML='<a href="home-preview.html">トップ</a><span>／</span><a href="statistics-preview.html">統計</a><span>／</span><span>セットリスト統計</span>';
