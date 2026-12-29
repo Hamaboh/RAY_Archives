@@ -170,6 +170,8 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.ok(legacyStats.nodes['#statistics-content'].innerHTML.includes('stat-chart-svg'));
  assert.ok(legacyStats.eval("statTime('2026/01/04 9:30:00')===statTime('2026/01/04 09:30:00')"));
  assert.ok(legacyStats.eval("statTimeline(entries.filter(x=>x.artist==='RAY')).reduce((n,s)=>n+s.total,0)===entries.filter(x=>x.artist==='RAY').length"));
+ assert.ok(legacyStats.eval(`(()=>{const m=chartModel([{event:{date:'2019/05/01 12:30:00'},song:'A'},{event:{date:'2019/05/01 18:30:00'},song:'B'},{event:{date:'2020/05/01 12:30:00'},song:'A'}]);return m.x(1)-m.x(0)===m.x(2)-m.x(1)&&m.x(2)-m.x(1)===m.x(3)-m.x(2)&&JSON.stringify(statLinePoints(m.series[0],m))==='[[0,0],[1,1],[2,1],[3,2]]';})()`));
+ assert.ok(legacyStats.nodes['#statistics-content'].innerHTML.match(/id="stat-line-0" d="M[^"]+L/));
  assert.ok(legacyStats.eval('statCountAt([[100,2],[200,3]],99)===0&&statCountAt([[100,2],[200,3]],100)===2&&statCountAt([[100,2],[200,3]],200)===3'));
  assert.ok(count(legacyStats.nodes['#statistics-content'].innerHTML,/class="stat-row"/g)>0);
  const desiredArtists=['RAY','内山結愛','甲斐莉乃','白川さやか','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希','のうまらいず'];
