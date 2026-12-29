@@ -12,7 +12,7 @@ const section=(heading,links)=>'<section class="content-section"><h2>'+esc(headi
 const back='<p><a class="archive-return" href="statistics-preview.html?view=setlist">セットリスト統計のメニューへ戻る</a></p>';
 const note='<p class="reading">持ち曲一覧に掲載されている楽曲のみ、登録済みセットリストから集計。同一公演内で複数回披露された場合も、披露回数分をカウントします。複数メンバー名義の披露は、該当する各メンバーに1回ずつ集計。RAY名義の披露は個人へ配分しません。持ち曲一覧に含まれるOvertureも集計対象。DJ・SE・MC・曲名／出演名義が空欄の記録・延期／中止公演は対象外。表記違い・別アレンジは自動統合していません。</p>';
 const statisticsBack='<p><a class="archive-return" href="statistics-preview.html">統計へ戻る</a></p>';
-const statTime=date=>Date.parse(date.replaceAll('/','-').replace(/ (\d):/,' 0$1').replace(' ','T')+'Z');
+const statTime=date=>{const m=String(date).match(/^(\d{4})\/(\d{1,2})\/(\d{1,2}) (\d{1,2}):(\d{2})(?::(\d{2}))?$/);return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)):NaN;};
 const statTimeLabel=t=>new Date(t).toISOString().slice(0,16).replaceAll('-','/').replace('T',' ');
 function statTimeline(list){
  const bySong=new Map();
