@@ -33,7 +33,7 @@ function build(out){
   else assets++;
   fs.writeFileSync(path.join(out,f),value);
  }
- assert.equal(pages,15);assert.equal(assets,31);
+ assert.equal(pages,15);assert.equal(assets,32);
  for(const [route,target] of Object.entries(aliases)){
   assert.ok(fs.existsSync(path.join(out,target)));const dir=path.join(out,route);fs.mkdirSync(dir,{recursive:true});
   const html=redirect(route,target);new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]);

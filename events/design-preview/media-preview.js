@@ -37,12 +37,12 @@ const rowArtists=row=>{
  return [...new Set(matched)];
 };
 const rayProjects=new Set(['RAY3周年ワンマンライブ「works」Special Interview','Total Feedback - 配信番組 [SOME CANDY TALKING]']);
-const categoryArtists=(row,category)=>rayProjects.has(category)?['RAY']:rowArtists(row);
+const categoryArtists=(row,category)=>{if(rayProjects.has(category))return ['RAY'];if(category==='日記（RAY）'&&!listTokens(row[4]).length&&row[3]==='RAYのわちゃわちゃ交換日記'&&/^【2020\/12\/24 甲斐莉乃】/.test(row[1]))return ['甲斐莉乃'];return rowArtists(row);};
 const idolCategory='#内山結愛一日一アイドル';
 // Stable period keys preserve deep links, and future years are not silently excluded.
 const idolPeriod=row=>{const year=dateKey(row[0]).slice(0,4);return year==='2023'||year==='2024'?'2023-2024':/^\d{4}$/.test(year)?year:'undated';};
 const idolPeriodLabel=period=>period==='2023-2024'?'2023〜2024年':period==='undated'?'発信日未登録':period+'年';
-const categoryPriority=['Official Music Video, 音源 など','ライブ動画','名盤ディスクレビューnote','#内山結愛一日一アルバム','#内山結愛一日中ノイズ','#内山結愛一日一EMO','#内山結愛一日一邦EMO','#内山結愛一日一アイドル','#内山結愛一日一ブルーアルバム','#内山結愛一日一RAY','日記（内山結愛）'];
+const categoryPriority=['Official Music Video, 音源 など','ライブ動画','名盤ディスクレビューnote','#内山結愛一日一アルバム','#内山結愛一日中ノイズ','#内山結愛一日一EMO','#内山結愛一日一邦EMO','#内山結愛一日一アイドル','#内山結愛一日一ブルーアルバム','#内山結愛一日一RAY','日記（内山結愛）','日記（RAY）'];
 const categoryOrder=(a,b)=>{const rank=v=>categoryPriority.includes(v)?categoryPriority.indexOf(v):v==='その他'?100:50;return rank(a)-rank(b)||a.localeCompare(b,'ja')};
 const artistCategories=new Map([...mediaArtists,otherArtist].map(artist=>[artist,new Set()]));
 for(const row of rows)for(const category of mediaCategories(row[6]))for(const artist of categoryArtists(row,category))artistCategories.get(artist).add(category);

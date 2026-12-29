@@ -7,5 +7,5 @@ const pages={
 };
 const css=['site-shell.css','page-content.css','visual-refinement.css'];
 const data=['event-data.js','profile-data.js','notice-data.js','song-data.js','limited-data.js','lineup-song-data.js','discography-data.js','media-data.js','goods-data.js','collections-data.js','site-updates.js'];
-const scripts=['external-embeds.js','collections.js','preview.js','page-content.js','record-detail.js','directory-records.js','statistics-data.js','statistics-preview.js','profile-preview.js','forms-preview.js','songs-preview.js','limited-preview.js','lineup-songs-preview.js','discography-preview.js','media-preview.js','goods-preview.js','projects-preview.js'];
+const scripts=['external-embeds.js','collections.js','preview.js','page-content.js','record-detail.js','directory-records.js','statistics-data.js','statistics-preview.js','profile-preview.js','forms-preview.js','songs-preview.js','limited-preview.js','lineup-songs-preview.js','discography-preview.js','media-preview.js','goods-preview.js','projects-preview.js','history-preview.js'];
 module.exports={pages,css,data,scripts};

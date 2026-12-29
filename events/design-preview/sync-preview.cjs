@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 // Use the exact same labels and delimiter rules as the public lists.
 const classification=vm.createContext({RAY_PROFILE_DATA:{profiles:[],lineups:[]}});
 vm.runInContext(fs.readFileSync(path.join(__dirname,'collections.js'),'utf8'),classification);
-const validCategories=new Set(vm.runInContext("['主催','RAY大塚主催',...categories.slice(2,13)]",classification));
+const validCategories=new Set(vm.runInContext("['主催','RAY大塚主催',...categories.slice(2,13),'ピックアップイベント']",classification));
 const validSeries=new Set(vm.runInContext('series',classification));
 const classificationTokens=vm.runInContext('tokens',classification);
 const parseSpecialSetNotes=vm.runInContext('parseSpecialSetNotes',classification);
@@ -18,18 +18,18 @@ const spreadsheet=process.env.RAY_ARCHIVES_SPREADSHEET_ID;
 const schemas=[
  ['プロフィール','A:G',['名前','なまえ','種別','活動開始日','活動終了日','生年月日','出身地']],
  ['アカウント','A:C',['名前','媒体','URL']],['体制','A:F',['活動開始日','活動終了日','活動期間','体制（非公式）','メンバー（五十音順）','詳細']],['衣装','A:C',['衣装披露日','衣装名','URL']],['活動形態','A:D',['初演日','アーティスト名','活動形態名','メンバー']],['お知らせ','A:C',['発信日','お知らせ','URL']],
- ['イベント出演情報','A:N',['イベントID','延期','中止','開演日時','公演名','国・都道府県','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL','備考']],['イベント出演情報','O:P',['カテゴリー','企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
+ ['イベント出演情報','A:O',['イベントID','延期','中止','開演日時','公演名','カテゴリー','国・都道府県','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL','備考']],['イベント出演情報','P:P',['企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
  ['オリジナル楽曲','A:K',['初披露日','楽曲名','アーティスト名','披露形態','種別','原曲アーティスト','作詞','作曲','編曲','振付','アレンジver.']],['限定披露','A:E',['開演日時','出演者','形態','楽曲名','原曲アーティスト']],['体制別披露楽曲（RAY）','A:Z',null],
- ['ディスコグラフィー','A:K',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','OTOTOY','URL','購入特典']],['メディア情報','A:I',null],['グッズ情報','A:I',null],['グッズ情報','I:I',null],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
+ ['ディスコグラフィー','A:M',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','OTOTOY','URL','購入特典','備考','ピックアップ']],['メディア情報','A:I',null],['グッズ情報','A:I',null],['グッズ情報','I:I',null],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
 ];
 const text=v=>String(v??'');
 // Public fields: date, title, medium, account, artist, URL, manual category, related songs. Never expose event-linkage column H.
 // The source now consolidates streaming links in I (OTOTOY). Preserve existing public row positions and exclude notes.
-const discographyPublicRow=r=>[...Array.from({length:8},(_,i)=>text(r[i])),'','',text(r[8]),text(r[9]),text(r[10])];
+const discographyPublicRow=r=>[...Array.from({length:8},(_,i)=>text(r[i])),'','',text(r[8]),text(r[9]),text(r[10]),bool(r[12],'ディスコグラフィー ピックアップ')];
 const mediaPublicRow=r=>[r[0],r[1],r[2],r[4],r[5],r[6],r[3],r[8]].map(text);
 // Fail closed: only categories explicitly approved by the site owner may be exported.
 // Add exact spreadsheet category names here when the owner approves their publication.
-const PUBLIC_MEDIA_CATEGORIES=Object.freeze(["#内山結愛一日一アルバム","#内山結愛一日一アイドル","#ライヴコット","ライブ動画","Official Music Video, 音源 など","ワンマンライブ解説","名盤ディスクレビューnote","RAY3周年ワンマンライブ「works」Special Interview","Total Feedback - 配信番組 [SOME CANDY TALKING]","#内山結愛一日中ノイズ","#内山結愛一日一EMO","#内山結愛一日一邦EMO","#内山結愛一日一ブルーアルバム","#内山結愛一日一RAY","日記（内山結愛）","OTOTOY","音楽ナタリー"]);
+const PUBLIC_MEDIA_CATEGORIES=Object.freeze(["#内山結愛一日一アルバム","#内山結愛一日一アイドル","#ライヴコット","ライブ動画","Official Music Video, 音源 など","ワンマンライブ解説","名盤ディスクレビューnote","RAY3周年ワンマンライブ「works」Special Interview","Total Feedback - 配信番組 [SOME CANDY TALKING]","#内山結愛一日中ノイズ","#内山結愛一日一EMO","#内山結愛一日一邦EMO","#内山結愛一日一ブルーアルバム","#内山結愛一日一RAY","日記（内山結愛）","OTOTOY","音楽ナタリー","日記（RAY）"]);
 function approvedMediaCategories(value,allowed){
  const input=text(value).trim(),tokens=[];let token='',quoted=false;
  for(let i=0;i<input.length;i++){
@@ -101,10 +101,10 @@ function build(payload){
  const profile={profiles,accounts,lineups,outfits,forms};
  const events=[],ids=new Map();
  for(let i=1;i<data[6].length;i++){
-  const r=data[6][i],c=data[7][i]||[],id=text(r[0]),title=text(r[4]);
+  const raw=data[6][i],r=[...raw.slice(0,5),...raw.slice(6)],c=[raw[5],data[7][i]?.[0]],id=text(r[0]),title=text(r[4]);
   if(!id&&!title){if(r.slice(3).some(v=>text(v).trim())||nonblank(c))throw Error('Unidentified event row '+(i+1));continue;}
   if(!/^E\d+$/.test(id)||!title||ids.has(id))throw Error('Missing or duplicate event ID/title at row '+(i+1)+': '+id);
-  validateFlags(c[0],validCategories,'O'+(i+1));validateFlags(c[1],validSeries,'P'+(i+1));
+  validateFlags(c[0],validCategories,'F'+(i+1));validateFlags(c[1],validSeries,'P'+(i+1));
   const date=day(r[3]);if(!/^\d{4}\/\d{2}\/\d{2} \d{1,2}:\d{2}(?::\d{2})?$/.test(date))throw Error('Invalid event date: '+id);
   const e={id,postponed:bool(r[1],id),cancelled:bool(r[2],id),date,title,region:text(r[5]).trim(),venue:text(r[6]),benefit:text(r[7]),price:text(r[8]),performers:text(r[9]),outfit:text(r[10]),guests:text(r[11]),url:text(r[12]),category:text(c[0]),series:text(c[1]),tracks:[]};
   const specialSets=parseSpecialSetNotes(r[13]);if(specialSets.length)e.specialSets=Array.from(specialSets);
