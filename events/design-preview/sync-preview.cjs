@@ -20,7 +20,7 @@ const schemas=[
  ['アカウント','A:C',['名前','媒体','URL']],['体制','A:F',['活動開始日','活動終了日','活動期間','体制（非公式）','メンバー（五十音順）','詳細']],['衣装','A:C',['衣装披露日','衣装名','URL']],['活動形態','A:D',['初演日','アーティスト名','活動形態名','メンバー']],['お知らせ','A:C',['発信日','お知らせ','URL']],
  ['イベント出演情報','A:N',['イベントID','延期','中止','開演日時','公演名','国・都道府県','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL','備考']],['イベント出演情報','O:P',['カテゴリー','企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
  ['オリジナル楽曲','A:K',['初披露日','楽曲名','アーティスト名','披露形態','種別','原曲アーティスト','作詞','作曲','編曲','振付','アレンジver.']],['限定披露','A:E',['開演日時','出演者','形態','楽曲名','原曲アーティスト']],['体制別披露楽曲（RAY）','A:Z',null],
- ['ディスコグラフィー','A:K',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','OTOTOY','URL','購入特典']],['メディア情報','A:I',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL','開演日時','関連楽曲']],['グッズ情報','A:H',['発売日（物販・店舗）','発売日（オンライン）','グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト']],['グッズ情報','J:J',['発売開始イベント']],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
+ ['ディスコグラフィー','A:K',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','OTOTOY','URL','購入特典']],['メディア情報','A:I',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL','開演日時','関連楽曲']],['グッズ情報','A:J',null],['グッズ情報','I:J',null],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
 ];
 const text=v=>String(v??'');
 // Public fields: date, title, medium, account, artist, URL, manual category, related songs. Never expose event-linkage column H.
@@ -29,7 +29,7 @@ const discographyPublicRow=r=>[...Array.from({length:8},(_,i)=>text(r[i])),'',''
 const mediaPublicRow=r=>[r[0],r[1],r[2],r[4],r[5],r[6],r[3],r[8]].map(text);
 // Fail closed: only categories explicitly approved by the site owner may be exported.
 // Add exact spreadsheet category names here when the owner approves their publication.
-const PUBLIC_MEDIA_CATEGORIES=Object.freeze(["#内山結愛一日一アルバム","#ライヴコット","ライブ動画","Official Music Video, 音源 など","ワンマンライブ解説","名盤ディスクレビューnote"]);
+const PUBLIC_MEDIA_CATEGORIES=Object.freeze(["#内山結愛一日一アルバム","#内山結愛一日一アイドル","#ライヴコット","ライブ動画","Official Music Video, 音源 など","ワンマンライブ解説","名盤ディスクレビューnote"]);
 function approvedMediaCategories(value,allowed){
  const input=text(value).trim(),tokens=[];let token='',quoted=false;
  for(let i=0;i<input.length;i++){
@@ -49,7 +49,7 @@ function filterPublicMediaRows(rows,approved=PUBLIC_MEDIA_CATEGORIES){
   const categories=approvedMediaCategories(row[6],allowed);
   if(!categories.length)continue;
   const encoded=categories.map(c=>/[,\n"]/.test(c)?'"'+c.replaceAll('"','""')+'"':c).join(', ');
-  result.push([...row.slice(0,6),encoded,...row.slice(7,9)]);
+  result.push([...row.slice(0,6),encoded,...row.slice(7,categories.includes("ライブ動画")?10:9)]);
  }
  return result;
 }
@@ -57,6 +57,24 @@ function filterPublicMediaRows(rows,approved=PUBLIC_MEDIA_CATEGORIES){
 const nonblank=r=>r.some(v=>text(v).trim()!=='');
 const bool=(v,where)=>{if(v===true||String(v).toUpperCase()==='TRUE')return true;if(v===false||String(v).toUpperCase()==='FALSE'||v===''||v===undefined)return false;throw Error('Invalid checkbox: '+where);};
 const day=v=>text(v).trim().replace(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/,(_,y,m,d)=>y+'/'+m.padStart(2,'0')+'/'+d.padStart(2,'0'));
+const eventDateKey=value=>{const m=text(value).trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/);return m?[m[1],...m.slice(2,6).map(x=>x.padStart(2,'0')),m[6]||'00'].join('-'):'';};
+function linkedMediaRow(row,eventsByDate){
+ const out=mediaPublicRow(row),key=eventDateKey(row[7]);
+ if(key&&approvedMediaCategories(row[3],new Set(['ライブ動画'])).length){
+  const matches=eventsByDate.get(key)||[];
+  if(matches.length===1)out.push('',matches[0].id);
+ }
+ return out;
+}
+function goodsPublicRows(data){
+ const legacy=data[0][0]==='発売日（物販・店舗）'&&data[0][1]==='発売日（オンライン）';
+ const offset=legacy?1:0,expected=['グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト'];
+ if((!legacy&&data[0][0]!=='発売日')||expected.some((name,i)=>data[0][i+1+offset]!==name)||data[0][8+offset]!=='発売開始イベント')throw Error('Goods headers changed — review mapping before updating');
+ return data.slice(1).filter(r=>r[1+offset]).map(r=>{
+  const dates=(legacy?[r[0],r[1]]:[r[0]]).filter(Boolean).sort((a,b)=>day(a).localeCompare(day(b)));
+  return [text(dates[0]),'',...Array.from({length:6},(_,i)=>text(r[i+1+offset])),text(r[8+offset])];
+ });
+}
 function build(payload){
  const source=payload.valueRanges;if(!Array.isArray(source)||source.length!==schemas.length)throw Error('Expected '+schemas.length+' ranges');
  const data=source.map((v,i)=>{
@@ -90,9 +108,10 @@ function build(payload){
  for(let i=0;i<lineups.length;i++)if(day(matrix[0][i+1])!==day(lineups[i][0])||day(matrix[1][i+1])!==day(lineups[i][1]))throw Error('Lineup matrix and profile periods differ: '+(i+1));
  if(matrix[0].slice(lineups.length+1).some(Boolean))throw Error('Unmatched matrix lineup columns');
  const lineupSongs=matrix.slice(7).filter(r=>r[0]).map(r=>[r[0],...lineups.map((_,i)=>bool(r[i+1],r[0]))]);
- const goods=[];for(let i=1;i<data[14].length;i++){const r=data[14][i];if(!r[2])continue;goods.push([...Array.from({length:8},(_,j)=>text(r[j])),text(data[15][i]?.[0])]);}
+ const goods=goodsPublicRows(data[14]);
  // Keep existing positions and append the manually registered related songs.
- const media=filterPublicMediaRows(body(13,r=>r[1]).map(mediaPublicRow));
+ const eventsByDate=new Map();for(const e of events){const k=eventDateKey(e.date);if(!eventsByDate.has(k))eventsByDate.set(k,[]);eventsByDate.get(k).push(e);}
+ const media=filterPublicMediaRows(body(13,r=>r[1]).map(r=>linkedMediaRow(r,eventsByDate)));
  const files={
   'event-data.js':['RAY_EVENT_DATA',events], 'profile-data.js':['RAY_PROFILE_DATA',profile], 'notice-data.js':['RAY_NOTICE_DATA',body(5,r=>r[1])],
   'song-data.js':['RAY_SONG_DATA',body(9,r=>r[1])], 'limited-data.js':['RAY_LIMITED_DATA',body(10)], 'lineup-song-data.js':['RAY_LINEUP_SONG_DATA',lineupSongs],
@@ -135,4 +154,4 @@ async function main(){
  console.log('Generated preview data; no source edits or publication.');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={build,schemas,mediaPublicRow,discographyPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES,checkMediaAvailability,youtubeId};
+module.exports={build,schemas,mediaPublicRow,discographyPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES,checkMediaAvailability,youtubeId,eventDateKey,linkedMediaRow,goodsPublicRows};
