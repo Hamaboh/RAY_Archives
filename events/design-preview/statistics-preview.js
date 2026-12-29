@@ -12,6 +12,39 @@ const section=(heading,links)=>'<section class="content-section"><h2>'+esc(headi
 const back='<p><a class="archive-return" href="statistics-preview.html?view=setlist">セットリスト統計のメニューへ戻る</a></p>';
 const note='<p class="reading">持ち曲一覧に掲載されている楽曲のみ、登録済みセットリストから集計。同一公演内で複数回披露された場合も、披露回数分をカウントします。複数メンバー名義の披露は、該当する各メンバーに1回ずつ集計。RAY名義の披露は個人へ配分しません。持ち曲一覧に含まれるOvertureも集計対象。DJ・SE・MC・曲名／出演名義が空欄の記録・延期／中止公演は対象外。表記違い・別アレンジは自動統合していません。</p>';
 const statisticsBack='<p><a class="archive-return" href="statistics-preview.html">統計へ戻る</a></p>';
+const statTime=date=>Date.parse(date.replaceAll('/','-').replace(/ (\d):/,' 0$1').replace(' ','T')+'Z');
+const statTimeLabel=t=>new Date(t).toISOString().slice(0,16).replaceAll('-','/').replace('T',' ');
+function statTimeline(list){
+ const bySong=new Map();
+ for(const {event,song} of list){const t=statTime(event.date);if(!Number.isFinite(t))continue;if(!bySong.has(song))bySong.set(song,new Map());const times=bySong.get(song);times.set(t,(times.get(t)||0)+1);}
+ return [...bySong].sort(([a],[b])=>a.localeCompare(b,'ja')).map(([song,times],i)=>{let total=0;const points=[...times].sort((a,b)=>a[0]-b[0]).map(([time,n])=>[time,total+=n]);return {song,color:'hsl('+Math.round(i*137.508%360)+' 65% '+(34+i%3*9)+'%)',points,total};});
+}
+function statCountAt(points,t){let lo=0,hi=points.length;while(lo<hi){const m=(lo+hi)>>1;if(points[m][0]<=t)lo=m+1;else hi=m;}return lo?points[lo-1][1]:0;}
+function chartModel(list){
+ const series=statTimeline(list);if(!series.length)return null;
+ const dates=[...new Set(series.flatMap(s=>s.points.map(p=>p[0])))].sort((a,b)=>a-b),start=dates[0]-86400000,end=dates[dates.length-1],rawMax=Math.max(...series.map(s=>s.total)),step=Math.max(1,Math.ceil(rawMax/5)),max=Math.ceil(rawMax/step)*step;
+ const x=t=>68+906*(t-start)/(end-start),y=n=>355-335*n/max;
+ return {series,dates,start,end,step,max,x,y};
+}
+function renderStatChart(list){
+ const m=chartModel(list);if(!m)return '';const {series,dates,start,end,step,max,x,y}=m;
+ let grid='';for(let n=0;n<=max;n+=step)grid+='<line x1="68" x2="974" y1="'+y(n)+'" y2="'+y(n)+'"/><text x="59" y="'+(y(n)+4)+'" text-anchor="end">'+n+'</text>';
+ for(let i=0;i<=4;i++){const t=start+(end-start)*i/4;grid+='<text x="'+x(t)+'" y="382" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'">'+statTimeLabel(t).slice(0,10)+'</text>';}
+ const paths=series.map((s,i)=>'<path id="stat-line-'+i+'" d="M68,355'+s.points.map(([t,n])=>'H'+x(t).toFixed(2)+'V'+y(n).toFixed(2)).join('')+'H974" stroke="'+s.color+'" fill="none" vector-effect="non-scaling-stroke"/>').join('');
+ return '<section class="content-section stat-chart"><h2>楽曲別の累積披露回数</h2><p class="reading">各折れ線は1楽曲。カーソルを合わせるかタップすると、その時点の累積回数を確認できます。</p><label for="stat-song-select">楽曲を選択して強調表示</label><select id="stat-song-select"><option value="">すべての楽曲</option>'+series.map((s,i)=>'<option value="'+i+'">'+esc(s.song)+'</option>').join('')+'</select><div id="stat-chart-readout" class="stat-chart-readout" aria-live="polite">グラフを操作すると披露回数を表示します。</div><svg id="stat-chart-svg" viewBox="0 0 1000 420" role="img" aria-label="楽曲別の累積披露回数。横軸は開演日時、縦軸は披露回数、起点は0回。"><g class="stat-chart-grid">'+grid+'</g><g class="stat-chart-lines">'+paths+'</g><line id="stat-chart-cursor" x1="68" x2="68" y1="20" y2="355" stroke="#777" stroke-dasharray="4 4" visibility="hidden"/><text x="520" y="414" text-anchor="middle">開演日時</text><text x="15" y="188" text-anchor="middle" transform="rotate(-90 15 188)">披露回数</text></svg><label for="stat-date-slider">開演日時を選択</label><input id="stat-date-slider" type="range" min="0" max="'+(dates.length-1)+'" value="0" step="1"></section>';
+}
+function attachStatChart(list){
+ const m=chartModel(list);if(!m)return;const {series,dates,start,end,max,x}=m;
+ const svg=document.querySelector('#stat-chart-svg'),select=document.querySelector('#stat-song-select'),slider=document.querySelector('#stat-date-slider'),readout=document.querySelector('#stat-chart-readout'),cursor=document.querySelector('#stat-chart-cursor'),lines=series.map((s,i)=>document.querySelector('#stat-line-'+i));
+ let last=dates[0],lastY=max;
+ function show(t,y){last=t;lastY=y;const selected=select.value?Number(select.value):-1,values=series.map((s,i)=>({s,i,n:statCountAt(s.points,t)})),active=selected>=0?values[selected]:values.reduce((a,b)=>Math.abs(b.n-y)<Math.abs(a.n-y)?b:a);
+  cursor.setAttribute('x1',x(t));cursor.setAttribute('x2',x(t));cursor.setAttribute('visibility','visible');readout.textContent=statTimeLabel(t)+' ｜ '+active.s.song+'：'+active.n+'回';
+  lines.forEach((line,i)=>{line.style.opacity=selected<0||selected===i?'0.85':'0.12';line.style.strokeWidth=active.i===i?'3':'1.3';});
+ }
+ function pointer(e){const r=svg.getBoundingClientRect(),scale=Math.min(r.width/1000,r.height/420),xx=(e.clientX-r.left-(r.width-1000*scale)/2)/scale,yy=(e.clientY-r.top-(r.height-420*scale)/2)/scale;if(!Number.isFinite(xx)||xx<68||xx>974||yy<20||yy>355)return;show(start+(end-start)*(xx-68)/906,max*(355-yy)/335);}
+ svg.addEventListener('pointermove',pointer);svg.addEventListener('pointerdown',pointer);
+ select.addEventListener('change',()=>show(last,lastY));slider.addEventListener('input',()=>show(dates[Number(slider.value)],max));
+}
 if(view){
  document.querySelector('#statistics-breadcrumb').innerHTML='<a href="home-preview.html">トップ</a><span>／</span><a href="statistics-preview.html">統計</a><span>／</span><span>セットリスト統計</span>';
  document.querySelector('#page-title').textContent='セットリスト統計';
@@ -27,5 +60,6 @@ if(!view){
  const rows=[...grouped.values()].sort((a,b)=>(view==='last'?b.last.localeCompare(a.last):b.count-a.count)||a.song.localeCompare(b.song,'ja'));
  const period=lineup!==''?lineups[Number(lineup)].start.replaceAll('-','/')+' 〜 '+(lineups[Number(lineup)].end.replaceAll('-','/')||'現在'):'全期間';
  document.querySelector('#page-title').textContent=artist+'｜'+period+'｜'+(view==='last'?'最終披露日':'楽曲別披露回数');
- root.innerHTML=back+note+'<p class="reading">'+rows.length+'曲・延べ'+list.length+'回</p><div class="stat-head"><span>楽曲名</span><span>披露回数</span><span>最終披露日</span></div><div class="list-rows">'+rows.map(x=>'<div class="stat-row"><span class="song-name">'+esc(x.song)+'</span><span class="stat-number">'+x.count+'回</span><time>'+esc(dateText(x.last))+'</time></div>').join('')+'</div>'+(!rows.length?'<p class="reading">登録済みの披露記録はありません。</p>':'')+back;
+ root.innerHTML=back+note+'<p class="reading">'+rows.length+'曲・延べ'+list.length+'回</p>'+(view==='count'?renderStatChart(list):'')+'<div class="stat-head"><span>楽曲名</span><span>披露回数</span><span>最終披露日</span></div><div class="list-rows">'+rows.map(x=>'<div class="stat-row"><span class="song-name">'+esc(x.song)+'</span><span class="stat-number">'+x.count+'回</span><time>'+esc(dateText(x.last))+'</time></div>').join('')+'</div>'+(!rows.length?'<p class="reading">登録済みの披露記録はありません。</p>':'')+back;
+ if(view==='count')attachStatChart(list);
 }else root.innerHTML=back+'<p>該当する一覧がありません。</p>';
