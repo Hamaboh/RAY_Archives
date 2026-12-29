@@ -234,6 +234,8 @@ const historyEventText=(e,omitActor=false)=>{
  if(/個展|展示会/.test(e.title)&&artists.length===1&&String(e.title).includes(artists[0]))return subject+venue+title+'を開催した';
  if(hosts&&artists.length===1&&categories.includes('主催')&&String(e.title).startsWith(artists[0]+' presents'))return subject+venue+title+'を開催した';
  if(categories.includes('ワンマンライブ'))return venue+actor+'のワンマン'+title+'が行われた';
+ // A RAY-only appearance at its own event does not need a redundant performer statement.
+ if(artists.length===1&&artists[0]==='RAY'&&categories.some(c=>['主催','RAY大塚主催'].includes(c)))return venue+title+'が開催された';
  if(categories.includes('生誕イベント'))return venue+title+'が開催され、'+actor+'が出演した';
  if(categories.includes('リリースイベント'))return subject+venue+title+'に参加した';
  if(hosts)return venue+title+'が開催され、'+actor+'が出演した';
