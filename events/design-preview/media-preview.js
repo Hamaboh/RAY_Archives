@@ -36,7 +36,7 @@ const rowArtists=row=>{
  if(!names.length||names.some(name=>!mediaArtists.includes(name)))matched.push(otherArtist);
  return [...new Set(matched)];
 };
-const categoryPriority=['Official Music Video, 音源 など','ライブ動画','名盤ディスクレビューnote','#内山結愛一日一アルバム'];
+const categoryPriority=['Official Music Video, 音源 など','ライブ動画','名盤ディスクレビューnote','#内山結愛一日一アルバム','#内山結愛一日一アイドル'];
 const categoryOrder=(a,b)=>{const rank=v=>categoryPriority.includes(v)?categoryPriority.indexOf(v):v==='その他'?100:50;return rank(a)-rank(b)||a.localeCompare(b,'ja')};
 const artistCategories=new Map([...mediaArtists,otherArtist].map(artist=>[artist,new Set()]));
 for(const row of rows)for(const artist of rowArtists(row))for(const category of mediaCategories(row[6]))artistCategories.get(artist).add(category);
@@ -61,14 +61,18 @@ function mediaSongGroups(records){
 }
 const mediaAvailability=row=>/非公開/.test(String(row[1]??''))?'非公開':String(row[8]??'');
 const mediaRow=({row,index})=>'<button class="data-row" type="button" data-record="'+index+'" aria-haspopup="dialog" aria-controls="record-dialog">'+listDate(dateText(row[0]))+'<span class="song-name">'+esc(row[1])+(mediaAvailability(row)?' <small class="status-badge">'+esc(mediaAvailability(row))+'</small>':'')+'</span>'+listField('媒体',namesText(row[2]),'composer')+'</button>';
-const mediaSection=(title,items)=>'<section class="content-section">'+(title?'<h2>'+esc(title)+'</h2>':'')+'<div class="data-head" aria-hidden="true"><span>発信日</span><span>タイトル</span><span>媒体</span></div><div class="list-rows">'+items.map(mediaRow).join('')+'</div></section>';
+const mediaEventRow=item=>'<div class="media-linked-row">'+mediaRow(item)+'<div class="media-event-link">'+(/^E\d+$/.test(item.row[9]||'')?'<a href="modal-preview.html?event='+esc(item.row[9])+'">公演詳細</a>':'')+'</div></div>';
+const mediaSection=(title,items,linked=false)=>'<section class="content-section">'+(title?'<h2>'+esc(title)+'</h2>':'')+'<div class="data-head" aria-hidden="true"><span>発信日</span><span>タイトル</span><span>媒体</span></div><div class="list-rows">'+items.map(linked?mediaEventRow:mediaRow).join('')+'</div></section>';
 function renderMediaRecords(records,category){
  if(!records.length)return '<p class="reading">該当する登録情報はありません。</p>';
- if(songMediaKeys.has(category))return mediaSongGroups(records).map(([title,items])=>mediaSection(title,items)).join('');
+ if(songMediaKeys.has(category))return mediaSongGroups(records).map(([title,items])=>mediaSection(title,items,category==='ライブ動画')).join('');
  if(category==='ワンマンライブ解説')return mediaSection('',records.slice().sort(mediaDateSort));
  return timelineSections(records,row=>row[0],mediaRow,['発信日','タイトル','媒体']);
 }
 
+const searchCategories=new Set(['#内山結愛一日一アイドル','#ライヴコット']);
+const normalizeMediaSearch=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('ja');
+const searchMedia=(records,query)=>{const needle=normalizeMediaSearch(query).trim();return records.filter(({row})=>!needle||row.slice(0,8).some((value,i)=>i!==5&&normalizeMediaSearch(value).includes(needle)));};
 if(!rows.length){
  list.innerHTML='<p class="reading">メディア情報は公開準備中です。</p>';
 }else if(!view){
@@ -80,6 +84,11 @@ if(!rows.length){
  const records=rows.map((row,index)=>({row,index})).filter(({row})=>accept(row));
  document.querySelector('#page-title').textContent=view==='category'?mediaArtistLabel(artistParam)+'｜'+key:view==='all'?'すべてのメディア情報':view==='year'?key+'年のメディア情報':(group?.[1]||key)+'のメディア情報';
  const back='<p><a class="archive-return" href="media-preview.html">メディアのメニューへ戻る</a></p>';
- list.innerHTML=back+renderMediaRecords(records,view==='category'?key:'')+back;
+ const category=view==='category'?key:'';
+ if(searchCategories.has(category)){
+  list.innerHTML=back+'<div class="media-search"><label for="media-search">一覧内検索</label><input id="media-search" type="search" autocomplete="off" placeholder="タイトル・発信日などを検索"><p id="media-search-count" aria-live="polite">'+records.length+'件</p></div><div id="media-search-results">'+renderMediaRecords(records,category)+'</div>'+back;
+  const input=document.querySelector('#media-search'),results=document.querySelector('#media-search-results'),count=document.querySelector('#media-search-count');
+  input.addEventListener('input',()=>{const found=searchMedia(records,input.value);results.innerHTML=renderMediaRecords(found,category);count.textContent=found.length+'件';});
+ }else list.innerHTML=back+renderMediaRecords(records,category)+back;
  attachRecordDetails(rows,([date,title,medium,account,artist,url])=>'<h2 id="record-title">'+esc(title)+'</h2><dl class="info">'+field('発信日',dateText(date))+field('媒体',namesText(medium))+field('アカウント名',namesText(account))+field('アーティスト名',namesText(artist))+'</dl><div class="account-links">'+linkGroup(url,'メディアを開く')+'</div>');
 }
