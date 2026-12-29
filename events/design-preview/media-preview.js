@@ -36,7 +36,8 @@ const rowArtists=row=>{
  if(!names.length||names.some(name=>!mediaArtists.includes(name)))matched.push(otherArtist);
  return [...new Set(matched)];
 };
-const categoryOrder=(a,b)=>a==='その他'?b==='その他'?0:1:b==='その他'?-1:a.localeCompare(b,'ja');
+const categoryPriority=['Official Music Video, 音源 など','ライブ動画','名盤ディスクレビューnote','#内山結愛一日一アルバム'];
+const categoryOrder=(a,b)=>{const rank=v=>categoryPriority.includes(v)?categoryPriority.indexOf(v):v==='その他'?100:50;return rank(a)-rank(b)||a.localeCompare(b,'ja')};
 const artistCategories=new Map([...mediaArtists,otherArtist].map(artist=>[artist,new Set()]));
 for(const row of rows)for(const artist of rowArtists(row))for(const category of mediaCategories(row[6]))artistCategories.get(artist).add(category);
 const artistParam=params.get('artist')??'';
@@ -55,7 +56,7 @@ const mediaSongNames=row=>{
 function mediaSongGroups(records){
  const groups=new Map(),other=[];
  for(const item of records.slice().sort(mediaDateSort)){const songs=mediaSongNames(item.row);if(!songs.length){other.push(item);continue;}for(const song of songs){if(!groups.has(song))groups.set(song,[]);groups.get(song).push(item);}}
- if(other.length)groups.set('公演全編・楽曲未特定',other);
+ if(other.length)groups.set('その他',other);
  return [...groups];
 }
 const mediaAvailability=row=>/非公開/.test(String(row[1]??''))?'非公開':String(row[8]??'');
