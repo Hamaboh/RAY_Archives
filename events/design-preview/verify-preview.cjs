@@ -250,8 +250,16 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.deepEqual(filterPublicMediaRows([sample],['公開','Official Music Video, 音源 など']),[[...sample.slice(0,6),'公開, "Official Music Video, 音源 など"']]);
  assert.deepEqual(filterPublicMediaRows([[...sample.slice(0,6),'']],['その他']),[]);
  assert.deepEqual(filterPublicMediaRows([[...sample.slice(0,6),'"公開']],['公開']),[]);
- assert.deepEqual(PUBLIC_MEDIA_CATEGORIES,['#内山結愛一日一アルバム','#内山結愛一日一アイドル','#ライヴコット','ライブ動画','Official Music Video, 音源 など','ワンマンライブ解説','名盤ディスクレビューnote']);
+ assert.deepEqual(PUBLIC_MEDIA_CATEGORIES,['#内山結愛一日一アルバム','#内山結愛一日一アイドル','#ライヴコット','ライブ動画','Official Music Video, 音源 など','ワンマンライブ解説','名盤ディスクレビューnote','RAY3周年ワンマンライブ「works」Special Interview','Total Feedback - 配信番組 [SOME CANDY TALKING]','#内山結愛一日中ノイズ','#内山結愛一日一EMO','#内山結愛一日一邦EMO','#内山結愛一日一ブルーアルバム','#内山結愛一日一RAY','日記（内山結愛）','OTOTOY','音楽ナタリー']);
  assert.deepEqual(filterPublicMediaRows([[...sample.slice(0,6),'非公開, "#ライヴコット"']],PUBLIC_MEDIA_CATEGORIES),[[...sample.slice(0,6),'#ライヴコット']]);
+ const article=['2026/01/01','記事タイトル','OTOTOY','OTOTOY','RAY, 内山結愛','https://example.com','記事'];
+ assert.deepEqual(filterPublicMediaRows([article]),[[...article.slice(0,6),'OTOTOY']]);
+ assert.deepEqual(filterPublicMediaRows([[...article.slice(0,2),'音楽ナタリー',...article.slice(3)]]),[[...article.slice(0,2),'音楽ナタリー',...article.slice(3,6),'音楽ナタリー']]);
+ assert.deepEqual(filterPublicMediaRows([[...article.slice(0,2),'他の媒体',...article.slice(3)]]),[]);
+ assert.equal(media.eval("idolPeriod(['2023/12/15'])"),'2023-2024');
+ assert.equal(media.eval("idolPeriod(['2024/01/18'])"),'2023-2024');
+ assert.equal(media.eval("idolPeriod(['2026/02/02'])"),'2026');
+ assert.equal(media.eval("categoryArtists(['','','','','内山結愛'],'Total Feedback - 配信番組 [SOME CANDY TALKING]').join(',')"),'RAY');
  const publishedRows=JSON.parse(media.eval('JSON.stringify(rows)'));
  assert.deepEqual(filterPublicMediaRows(publishedRows,PUBLIC_MEDIA_CATEGORIES),publishedRows);
  if(!publishedRows.length){
@@ -266,13 +274,13 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  rowArtists(['','','','','内山結愛, 琴山しずく']),rowArtists(['','','','','-']),
  rowArtists(['','','','','RAY, のうまらいず'])
  ])`);
- assert.deepEqual(JSON.parse(parsed),[['その他'],['配信（ライブ）','配信（トーク）'],['Official Music Video, 音源 など'],['その他'],['ライブ動画'],['内山結愛','琴山しずく'],['__other_artists__'],['RAY','__other_artists__']]);
- assert.ok(media.eval('rows.every(row=>rowArtists(row).every(artist=>mediaCategories(row[6]).every(category=>artistCategories.get(artist).has(category))))'));
- const mediaGroups=JSON.parse(media.eval('JSON.stringify([...artistCategories].flatMap(([artist,categories])=>[...categories].map(category=>({artist,category,count:rows.filter(row=>rowArtists(row).includes(artist)&&mediaCategories(row[6]).includes(category)).length}))))'));
+ assert.deepEqual(JSON.parse(parsed),[['その他'],['配信（ライブ）','配信（トーク）'],['Official Music Video, 音源 など'],['その他'],['ライブ動画'],['内山結愛','琴山しずく'],['__other_artists__'],['RAY','のうまらいず']]);
+ assert.ok(media.eval('rows.every(row=>mediaCategories(row[6]).every(category=>categoryArtists(row,category).every(artist=>artistCategories.get(artist).has(category))))'));
+ const mediaGroups=JSON.parse(media.eval('JSON.stringify([...artistCategories].flatMap(([artist,categories])=>[...categories].map(category=>({artist,category,count:rows.filter(row=>categoryArtists(row,category).includes(artist)&&mediaCategories(row[6]).includes(category)).length}))))'));
  const mediaCategory=mediaGroups.find(g=>g.category!=='その他')||mediaGroups[0];
  if(mediaCategory){
   const selected=run('media-preview.html','?view=category&artist='+encodeURIComponent(mediaCategory.artist)+'&key='+encodeURIComponent(mediaCategory.category));
-  assert.equal(count(selected.nodes['#record-list'].innerHTML,/data-record="/g),selected.eval('songMediaKeys.has(key)?mediaSongGroups(rows.map((row,index)=>({row,index})).filter(({row})=>rowArtists(row).includes(artistParam)&&mediaCategories(row[6]).includes(key))).reduce((n,[,g])=>n+g.length,0):0')||mediaCategory.count);
+  assert.equal(count(selected.nodes['#record-list'].innerHTML,/data-record="/g),selected.eval('songMediaKeys.has(key)?mediaSongGroups(rows.map((row,index)=>({row,index})).filter(({row})=>categoryArtists(row,key).includes(artistParam)&&mediaCategories(row[6]).includes(key))).reduce((n,[,g])=>n+g.length,0):0')||mediaCategory.count);
   assert.ok(selected.nodes['#page-title'].textContent.includes(mediaCategory.category));
  }
  assert.deepEqual(JSON.parse(media.eval(`JSON.stringify(mediaSongGroups([{row:['2025/02/01','B','','','','','','曲A,\\n曲B'],index:1},{row:['2024/01/01','A','','','','','','曲A'],index:0},{row:['2025/01/01','不明'],index:2}]).map(([name,items])=>[name,items.map(i=>i.index)]))`)),[['曲A',[0,1]],['曲B',[1]],['その他',[2]]]);
