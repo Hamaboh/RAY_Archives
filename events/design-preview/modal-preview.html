@@ -74,7 +74,8 @@ dialog{border:1px solid #d0dada;background:#fff;color:#202526;width:min(850px,ca
 'use strict';
 const eventParams=new URLSearchParams(location.search);
 const view=eventParams.get('view')||'all';
-const collection=view==='song'?{title:(eventParams.get('song')||'')+'の披露イベント',subtitle:[eventParams.get('artist'),eventParams.get('year'),eventParams.has('lineup')?'体制指定あり':'', '登録済みセットリストの曲名・出演名義が一致する公演'].filter(Boolean).join('｜'),empty:'一致する披露記録がありません。記録の有無や表記をご確認ください。',accept:e=>e.tracks.some(t=>statMatches(e,t,eventParams.get('artist')||'',eventParams.get('song')||'',eventParams.get('year')||'',eventParams.get('lineup')??''))}:view==='event'?{title:'イベント情報',accept:e=>e.id===eventParams.get('id')}:getCollection(view);
+const fromStatistics=view==='song'&&eventParams.get('source')==='statistics';
+const collection=view==='song'?{title:(eventParams.get('song')||'')+'の披露イベント',subtitle:[eventParams.get('artist'),eventParams.get('year'),eventParams.has('lineup')?'体制指定あり':'', fromStatistics?'登録済みセットリストの対象公演（共同名義を含む。同一公演は1件表示）':'登録済みセットリストの曲名・出演名義が一致する公演'].filter(Boolean).join('｜'),empty:'一致する披露記録がありません。記録の有無や表記をご確認ください。',accept:e=>e.tracks.some(t=>statMatches(e,t,eventParams.get('artist')||'',eventParams.get('song')||'',eventParams.get('year')||'',eventParams.get('lineup')??'',fromStatistics))}:view==='event'?{title:'イベント情報',accept:e=>e.id===eventParams.get('id')}:getCollection(view);
 const dateKey=value=>value.replace(/ (\d):/,' 0$1:');
 const allEvents=collection?RAY_EVENT_DATA.filter(collection.accept).sort((a,b)=>dateKey(a.date).localeCompare(dateKey(b.date))||a.id.localeCompare(b.id)):[];
 const listMode=eventParams.get('mode');
@@ -83,6 +84,12 @@ const events=view==='series-1'?allEvents.filter(e=>(e.totalFeedbackTypes||[]).in
 const eventsById=new Map(events.map(e=>[e.id,e]));
 document.querySelector('h1').textContent=collection?.title||'対象の一覧が見つかりません';
 document.title=(collection?.title||'イベント一覧')+' — RAY_Archives';
+if(fromStatistics){
+ const query=new URLSearchParams({view:'count',artist:eventParams.get('artist')||''});
+ if(eventParams.has('lineup'))query.set('lineup',eventParams.get('lineup'));
+ const href='statistics-preview.html?'+query.toString();
+ for(const selector of ['.archive-return','.site-footer a']){const a=document.querySelector(selector);a.setAttribute('href',href);a.textContent='楽曲別披露回数へ戻る';}
+}
 if(collection?.subtitle){
  const note=document.querySelector('#collection-note');
  note.hidden=false;
