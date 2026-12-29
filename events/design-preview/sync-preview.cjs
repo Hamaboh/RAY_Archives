@@ -20,7 +20,7 @@ const schemas=[
  ['アカウント','A:C',['名前','媒体','URL']],['体制','A:F',['活動開始日','活動終了日','活動期間','体制（非公式）','メンバー（五十音順）','詳細']],['衣装','A:C',['衣装披露日','衣装名','URL']],['活動形態','A:D',['初演日','アーティスト名','活動形態名','メンバー']],['お知らせ','A:C',['発信日','お知らせ','URL']],
  ['イベント出演情報','A:N',['イベントID','延期','中止','開演日時','公演名','国・都道府県','会場','予約特典','料金','出演者','衣装','共演者','イベント情報URL','備考']],['イベント出演情報','O:P',['カテゴリー','企画']],['セットリスト','A:F',['イベントID','出演者','形態','種別','曲順','楽曲名']],
  ['オリジナル楽曲','A:K',['初披露日','楽曲名','アーティスト名','披露形態','種別','原曲アーティスト','作詞','作曲','編曲','振付','アレンジver.']],['限定披露','A:E',['開演日時','出演者','形態','楽曲名','原曲アーティスト']],['体制別披露楽曲（RAY）','A:Z',null],
- ['ディスコグラフィー','A:K',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','OTOTOY','URL','購入特典']],['メディア情報','A:I',['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL','開演日時','関連楽曲']],['グッズ情報','A:I',null],['グッズ情報','I:I',null],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
+ ['ディスコグラフィー','A:K',['リリース日','アルバム名','アーティスト','種別','レーベル','展開','価格','収録楽曲','OTOTOY','URL','購入特典']],['メディア情報','A:I',null],['グッズ情報','A:I',null],['グッズ情報','I:I',null],['collections','A:H',['募集開始日','募集終了日','プロジェクト名','出演者','目標金額','達成金額','関連イベント（開始日時）','URL']]
 ];
 const text=v=>String(v??'');
 // Public fields: date, title, medium, account, artist, URL, manual category, related songs. Never expose event-linkage column H.
@@ -65,6 +65,14 @@ function linkedMediaRow(row,eventsByDate){
   if(matches.length===1)out.push('',matches[0].id);
  }
  return out;
+}
+function normalizeMediaSource(data){
+ const old=['発信日','タイトル','媒体','カテゴリー','アカウント名','アーティスト名','URL','開演日時','関連楽曲'];
+ const current=['発信日','タイトル','媒体','アカウント名','アーティスト','URL','開演日時','関連楽曲','カテゴリー'];
+ const header=data[0];
+ if(old.every((v,i)=>header[i]===v))return data.slice(1);
+ if(current.every((v,i)=>header[i]===v))return data.slice(1).map(r=>[r[0],r[1],r[2],r[8],r[3],r[4],r[5],r[6],r[7]]);
+ throw Error('Media headers changed — review mapping before updating');
 }
 function goodsPublicRows(data){
  const legacy=data[0][0]==='発売日（物販・店舗）'&&data[0][1]==='発売日（オンライン）';
@@ -111,7 +119,7 @@ function build(payload){
  const goods=goodsPublicRows(data[14]);
  // Keep existing positions and append the manually registered related songs.
  const eventsByDate=new Map();for(const e of events){const k=eventDateKey(e.date);if(!eventsByDate.has(k))eventsByDate.set(k,[]);eventsByDate.get(k).push(e);}
- const media=filterPublicMediaRows(body(13,r=>r[1]).map(r=>linkedMediaRow(r,eventsByDate)));
+ const media=filterPublicMediaRows(normalizeMediaSource(data[13]).filter(r=>r[1]).map(r=>linkedMediaRow(r,eventsByDate)));
  const files={
   'event-data.js':['RAY_EVENT_DATA',events], 'profile-data.js':['RAY_PROFILE_DATA',profile], 'notice-data.js':['RAY_NOTICE_DATA',body(5,r=>r[1])],
   'song-data.js':['RAY_SONG_DATA',body(9,r=>r[1])], 'limited-data.js':['RAY_LIMITED_DATA',body(10)], 'lineup-song-data.js':['RAY_LINEUP_SONG_DATA',lineupSongs],
@@ -154,4 +162,4 @@ async function main(){
  console.log('Generated preview data; no source edits or publication.');
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={build,schemas,mediaPublicRow,discographyPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES,checkMediaAvailability,youtubeId,eventDateKey,linkedMediaRow,goodsPublicRows};
+module.exports={build,schemas,mediaPublicRow,discographyPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES,checkMediaAvailability,youtubeId,eventDateKey,linkedMediaRow,goodsPublicRows,normalizeMediaSource};
