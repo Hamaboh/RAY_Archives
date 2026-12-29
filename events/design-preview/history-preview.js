@@ -49,20 +49,252 @@ const historyEvents=RAY_EVENT_DATA.filter(e=>String(e.category).split(/[,，、�
 const historyDiscs=RAY_DISCOGRAPHY_DATA.filter(row=>row[13]===true||String(row[13]).toUpperCase()==='TRUE').sort((a,b)=>historyDate(a[0]).localeCompare(historyDate(b[0])));
 const historyStatus=e=>e.cancelled?'中止・出演キャンセル':e.postponed?'延期':historyDate(e.date)>today?'開催予定':'';
 const historyShortDate=v=>{const [,m,d]=historyDate(v).split('/');return Number(m)+'月'+Number(d)+'日'};
-const historyRecords=(events,discs)=>{
- const items=[...events.map(e=>({date:historyDate(e.date),label:historyEscape(e.title),status:historyStatus(e),id:e.id})),...discs.map(r=>({date:historyDate(r[0]),label:'音源『'+historyEscape(r[1])+'』',status:historyDate(r[0])>today?'発売予定':'',id:''}))].sort((a,b)=>a.date.localeCompare(b.date));
- const months=new Map();for(const item of items){const key=item.date.slice(0,7);if(!months.has(key))months.set(key,[]);months.get(key).push(item)}
- return [...months].map(([month,records])=>'<h3>'+Number(month.slice(5))+'月</h3><p>'+records.map(r=>'<span'+(r.id?' data-history-event="'+historyEscape(r.id)+'"':' data-history-release="true"')+'>'+historyShortDate(r.date)+' '+r.label+(r.status?'（'+r.status+'）':'')+'</span>').join('、')+'。</p>').join('');
+// The editorial passages explain the relationship of successive records, not merely their dates.
+// Each month's event, release and announcement sentences appear immediately in the narrative.
+const historyEditorial={
+'2019/05':'結成当初のRAYを理解するには、単に新しいアイドルグループの誕生と考えるだけでは不十分だ。ソロ表現を持つメンバーが集まり、アイドルと別の音楽文化を結び付けるという方針を最初から掲げていた。デビュー当時の報道でもRingo Deathstarrからの楽曲提供や、ファン参加型のプロジェクト「collections」を活用した活動が紹介されている。自主企画PREDAWNはその方針を実際のライブに落とし込む場となり、同年の活動を貫くシリーズへ発展していく。',
+'2019/06':'始動から約1か月で、海外バンドの来日企画と自主企画を行き来する活動が現れている。アイドル同士の対バンだけでなく、別の音楽文化と接点を持つ機会がすでに存在していた。京都での観光企画と滋賀でのライブを同日に行ったことも、公演以外の時間をファンと共有するという、後年の遠征イベントにも通じる。',
+'2019/07':'LosingMySilentDoorsやエイプリルブルーの企画に参加したことは、シューゲイザーを音源の一要素として採り入れるだけでなく、その音楽を演奏する人々と同じ舞台に立つという活動を表している。一方、結成直後からメンバーの歌唱・出演状況の変化もあり、運営告知と公演記録を併せて辿ることが重要となる。',
+'2019/08':'通常のライブ、他のアイドルの遠征記念企画、夏祭り、自主企画が同じ月に並ぶ。音楽的なテーマのある対バンだけがRAYではなく、季節行事やファンとの交流も初期から活動の一部だった。PREDAWNを継続しながら、それ以外の場所に出演することで新たな観客との接点も持っていた。',
+'2019/09':'9月にはグループ内の個性がとりわけよく見える。白川さやかの生誕公演が行われる一方、甲斐莉乃は初個展を開催した。歌唱やダンスにとどまらない個人の創作活動がRAYの歴史に並行して存在している。また、白川の受験による休止告知もあり、結成後の順調な活動だけでなく、学業と活動を両立する過程も記録されている。',
+'2019/10':'自主レーベルの立ち上げと最初のシングルの発売は、RAYの楽曲が継続的に作品として届けられるようになる転機だった。『Blue』には「Meteor」「バタフライエフェクト」「世界の終わりは君とふたりで」が収められ、後年の活動にもつながる初期レパートリーを形にした。台湾・台北のTotal Feedbackにも出演しており、国内外の音楽シーンとの関係を早くからライブに結び付けていた。一方で中止・延期の記録もあり、順調な作品発表の裏側には予定通りには進まない公演もあった。',
+'2019/11':'初期4人の活動を一律に捉えることはできない。白川の受験休止、内山の生誕、甲斐の個人企画が近い時期にあり、それぞれの生活や制作がグループ全体のスケジュールと並行して進んだ。延期されていたPREDAWNも再び開催され、11月23日には大黒メロンちゃんを迎えたRAY Acoustic Setの初演が記録されている。',
+'2019/12':'年末は照明演出を掲げたライブや自主企画、甲斐莉乃が自身について語る企画まで幅広い。初年度を通じて、主催イベントと作品制作の基盤が整い、メンバーが自分自身を表現する場も設けられた。翌年はこれらをよりまとまった音源と単独公演へ発展させる時期となる。',
+'2020/01':'年初にはバラエティ企画とPREDAWNがあり、続いてRingo Deathstarrの来日公演という結成時からの音楽的なつながりを象徴する舞台に立った。この時期にRAYは、アイドル活動とシューゲイザーを中心とする音楽活動を、実際の対バンを通じて結び付けていた。',
+'2020/02':'持ち曲全曲を披露する無料イベントは、初めてRAYを見る人がグループのレパートリー全体に触れられる機会だった。しかし社会では新型コロナウイルス感染症への対応が始まり、運営からも対策や今後の出演に関する告知が続く。ライブ活動の充実と、開催形態の制約が同時に現れた月である。',
+'2020/03':'月日の生誕や白川さやかの復帰公演が行われ、個人の節目とグループの活動が交差した。前年秋から休止していた白川が戻った一方で、感染症の影響による公演の延期も現れ始める。予定が立てにくい状況になっていく中で、出演記録と中止・延期の区別は特に大切だ。',
+'2020/04':'会場での活動が制約されるようになった春、予定していた公演は延期となり、通販の拡充も進められた。公式通販BOOTHの開設は、ライブ会場に足を運べない時期にもファンが音源や関連商品に触れられる窓口となる。作品を届ける方法そのものが活動上の課題となった。',
+'2020/05':'初ワンマンはもともと1周年の大きな節目として渋谷WWW Xで予定されていた。事前報道によれば光にまつわるテーマを各メンバーが担当する構想だったが、予定日は延期となった。一方で『Pink』は予定された5月23日に発売された。全14曲の作品にはシューゲイザーだけでなく、エモ、メロディックパンク、IDMなどの要素が取り込まれ、Ringo DeathstarrのElliott Frazier、ハタユウスケ、管梓らが関わった楽曲を収録している。公演が延期されても、RAYの音楽そのものを届けることができた重要な時期である。',
+'2020/07':'夏にかけて配信ライブと会場での公演が並ぶようになった。アルバム発売後の無料配信は、『Pink』を聴いて知った人がライブのパフォーマンスにも接する機会になった。エクストロメ関連企画が複数あり、従来の出演先との関係も続いている。',
+'2020/08':'Daydream Feedbackと初ワンマンが続く8月は、ライブの形が大きく広がった時期である。生演奏を取り入れたBAND SETは、通常の音源を用いたパフォーマンスとは異なる音楽の聴き方を提示した。翌日の「birth」は延期された初ワンマンを配信という形で実現した。観客と同じ会場を共有できることを前提にせず、作品の世界をステージとして届ける試みだった。',
+'2020/09':'配信に限らず、会場での対バンやメンバーの生誕企画も続いた。白川さやかの「Sixteen！」は、前年の受験休止と復帰を経た後の節目である。公演を複数部制で行う記録が増えており、個人の企画とグループの演目を同日に楽しめる形も見られる。',
+'2020/10':'RAYが参加した『Total Feedback 2020』は、シューゲイザーのシーンに位置する複数の音楽家との接点を音源に残した。一方のハロウィン企画は、メンバーが二組に分かれて各部をプロデュースする形式だった。作品とライブの双方で、自分たちの表現を作るという方針が見える。',
+'2020/11':'この月は生誕・衣装公演が豊富であり、内山結愛が20歳を迎えた企画や延期されていた甲斐莉乃の「灰」が開催された。グループの外では所属事務所の移籍という変化も起こった。これ以降にSOVA主催企画へ参加していく歴史を踏まえると、運営体制の転換も音楽活動の文脈で押さえておきたい。',
+'2020/12':'新衣装とクリスマスライブで一年を締めくくる中、白川さやかの卒業が告知された。前年5月から続いた初期4人の体制は、翌年2月で区切りを迎えることになる。2020年は初アルバム・初ワンマンを実現した反面、感染症や体制変更への対応を迫られた年でもあった。',
+'2021/01':'前年に続いて感染症対策が必要な状況で、RAYはオンライン企画や短時間の単独ライブ、衣装をテーマにした公演など、さまざまな形でライブを組み立てていた。「40 minutes poetry」のように演目の時間を明示する自主公演は、長さや内容を工夫した自主企画の一例である。',
+'2021/02':'2月23日は初期体制の終点であり、新しい体制の始点でもある。白川さやかの卒業公演の中で、白川を含む4人から、内山・甲斐・月日の3人へと切り替わった。前後のイベントを読む際には、同じRAYの公演でも出演する体制が同一ではないことに注意したい。',
+'2021/03':'3人体制が始まった3月には追加メンバーの募集が発表された。SOVAによる「Owl Nest」や内山の「B2BtoU」の始まりは、新しい運営環境のもとでグループとソロ双方の企画が広がる兆しでもある。月日の生誕ではソロとRAYの単独公演が分けられ、個人活動とグループ活動を同日に体験できる構成だった。',
+'2021/04':'無銭ライブであえて撮影不可とする日を設けるなど、ライブをどう楽しんでもらうかも公演のテーマとなった。甲斐莉乃の生誕からフルバンドの対バンまで、3人体制でも異なる企画に関わっている。緊急事態宣言による対応と中止記録が、この時期の難しい活動環境を物語る。',
+'2021/05':'結成2周年の単独公演は当初の5月1日から延期され、5月22日に実施された。デビューから2年の活動を振り返る機会を確保しながら、無料ライブや対談企画も続けている。3人体制の期間を単なる次の加入までの待機期間ではなく、独立した活動時期として捉えられる。',
+'2021/06':'2ndシングル『Yellow』のリリースを迎え、無観客・無料配信という方法で新作を紹介した。緊急事態宣言下でも作品とライブを結び付ける工夫がなされ、翌月の2周年ワンマンと新体制への移行へつながる。',
+'2021/07':'「moment」は琴山しずくが加入する転機となった。結成時の4人とは異なる、新しい4人体制がここから始まる。新ロゴも同日に発表されており、グループの外見上の表現とメンバー編成の双方が更新された。直後には春ねむりやNaNoMoRaLとの対バンがあり、従来のジャンル横断的な活動もしっかり継承された。',
+'2021/08':'新体制でライブを重ねる一方、感染症による自粛の経緯や判断について告知された。『Yellow』のリリースツアーでは中止となった公演もあり、活動計画を変更しなければならなかった。新メンバーの生誕を含む企画は、形を変えながら続けられている。',
+'2021/09':'活動自粛の終了が報告されるまで、リリースツアーや生誕には中止・延期が生じた。配信や交流企画の記録も多く、ステージ以外での関係づくりを続けていたことが分かる。17日にはカラオケ配信も始まり、会場や音源購入とは異なる形でRAYの楽曲を楽しめるようになった。',
+'2021/10':'中止の多かったRoute 68の中で、町田でのまちだガールズ・クワイアとの共演が実施された。披露可能曲全曲公演は、新体制になって実際にステージで演じられるレパートリーを整理して見せる企画である。音源として存在する曲と、その時点で披露できる曲が必ずしも一致しないことにもつながる。',
+'2021/11':'内山結愛の生誕公演は、RAY加入前からの個人活動を含む時間を題名に掲げた。グループ結成を起点とする歴史とはまた別に、メンバーそれぞれが積み重ねてきた表現があることを示す企画だった。',
+'2021/12':'大阪でファンのリクエストを軸としたワンマンを開催し、内山はソロ公演「Y」を実施した。成宮アイコとの共同作品も発表され、2021年の体制交代を経たRAYは、個人の創作と音楽家との協働をさらに続けて年を終えた。',
+'2022/01':'新年の大きな柱は恵比寿LIQUIDROOMでの4thワンマン「PRISM」だった。公演前に無料配信を行うことで、ワンマンへ向けて音楽を紹介する機会が作られた。前年末の成宮アイコとの共同作品のリリースイベントもあり、言葉と音楽の異なる表現が交差した。一方で月日の休止が発表され、出演体制に変化が生じていく。',
+'2022/02':'琴山しずくの延期されていた生誕公演、音楽メディアSkream!のイベント、B2BtoUやMIGMA SHELTERのメンバー生誕などが並ぶ。個人の活動とグループの対バンの双方を続けていたが、甲斐莉乃の身体の状況についても公式に報告された。',
+'2022/03':'NUANCEの企画、RAYの記念日企画や甲斐莉乃の生誕公演などが行われた。楽曲を披露することだけでなく、メンバーの記念日やグループ独自の行事がファンにとって歴史の目印となっていく。',
+'2022/04':'「アイドライゼーション・ポイント」は公演名からもアイドルという表現そのものを扱う企画だったことが分かる。SOVAのOwl Nestでも活動を続けた。月日の部分出演が告知され、出演の形を調整しながら次の周年ワンマンへ向かう期間となった。',
+'2022/05':'3周年記念ワンマン「works」と2ndアルバム『Green』は、琴山加入後の4人体制における大きな成果である。アルバムを軸に沖縄・東京・北海道でツアーを組み、音源を聴くことと各地でライブを見ることを結び付けた。その一方、甲斐の活動休止、現体制終了、新メンバー募集の発表が相次ぐ。作品が生まれる時期と体制の終了を迎える時期が重なったことは、RAYの歴史の中でも特に大きな転機であった。',
+'2022/06':'現体制終了の発表後も、単独主催や他のグループの企画への出演は続けられた。終了までの限られた期間に、通常のライブと特典の運用を継続していた。7月のラストワンマンまでの記録は、この4人体制での活動を直接確認できる最後の時期に当たる。',
+'2022/07':'北海道でのツアーを経て、甲斐の復帰とラストワンマン後の体制が告知された。For Tracy Hydeとのスプリット作品は結成当初から続く音楽的な関係を音源として残した。ラストワンマン直前には旧衣装を選んだ特典会も行われた。23日の公演で甲斐莉乃・月日が卒業し、内山と琴山を残してグループの活動は一時休止となった。',
+'2022/08':'グループの活動休止という言葉は、在籍メンバーそれぞれの活動まで完全に停止したことを意味しない。内山のB2BtoUなど個人としての出演が残る一方、RAYとして予定されていたツアーの番外編は中止となった。グループとソロの履歴を区別することが、この時期を理解するポイントである。',
+'2022/09':'9月19日は約2か月の休止から再開した日であり、愛海・月海まお・紬実詩の3人が加わって、RAYとして初めて5人の体制となった。再始動翌日にはCOALTER OF THE DEEPERSとASTROBRITEの共演企画に出演し、シューゲイザーやオルタナティヴとの関係を引き続き活動の大切な軸としていた。',
+'2022/10':'新体制はギュウ農フェスなどの大規模なアイドル企画、対バン、独自の企画を行き来した。琴山の生誕ではソロとしての表現にも触れられ、秋の交流企画はファンとの関わりを持つ場となった。',
+'2022/11':'「serial experiments RAY」やメンバーを知るための公演には、新体制になってどのような表現を見せ、どのように観客に自分たちを知ってもらうかという問題意識が見える。新しい対バン企画「Neighbor?」の始動もあり、この後に長く続く企画が作られ始めた。',
+'2022/12':'年末に感染症の影響で延期された公演がある一方、代代代・クロスノエシスとの共同スプリットとツアーを発表する配信が行われた。5人体制の始動から数か月で、翌年の作品発表と共同企画に向けた動きが始まっていた。',
+'2023/01':'年明けは異なるグループとの共同音源をライブへつなげる企画で始まった。For Tracy Hydeとの作品のリリースパーティに続き、代代代・クロスノエシスとの3WAY SPLITを軸としたツアーが複数都市に展開される。WEAREALLANIMALSとの企画まで含め、RAYは音楽やファッションといった異なる領域と関わる機会を持っていた。',
+'2023/02':'「#RAY_Bud」は5人体制になってから初めてのワンマンであり、その後にはアフタートークも実施された。この時期にリリースされた『ATMOSPHERE』は三者の共同制作を示す作品で、各地のツアーが同じ企画名でつながっている。月末の台湾の浮現祭は、新体制が国外のステージにも活動を広げた記録である。',
+'2023/03':'イケシブとの企画では、楽曲や音楽機材を作り手の視点から紹介し、音楽そのものについてトークをする場を設けた。演者として音源を届けるだけでなく、制作の背景に触れる機会を作った点が重要である。内山の大学卒業式に伴う欠席を題材とした公演もあり、各メンバーの個性を企画として生かしていた。',
+'2023/04':'4周年ワンマンに向けて「Road to O-WEST」を掲げた複数のライブが組まれた。2月の「#RAY_Bud」を再現する公演や無料ライブは、ワンマンの表現に触れる入口を増やす試みだった。同時に幼稚園や居酒屋を題材とした企画もあり、音楽面と交流面の両方を持つ自主公演の幅が広がった。',
+'2023/05':'「#RAY_Bloom」は2月の「Bud」からつながる4周年の大きな舞台である。新体制の半年余りの成果を見せる節目となった。内山結愛は個人名義のシングル『I』を発表し、発売記念企画や第2弾のソロ曲完成記念公演も行った。グループの作品が増える中で、各人の創作も同時に進んでいる。',
+'2023/06':'アコースティック編成の2マンや「ELECTRIC/DANCE/FRENZY」、ダンス企画など、音の聞こえ方と演じ方を変える公演が続く。「Relationship」は特定の音楽家やグループと関係を深める主催企画の新たな柱となる。同じRAYでも公演テーマによって楽しみ方が変わることが、この頃から一層明確になった。',
+'2023/07':'毎年の季節企画である夏祭りと、新たな対バンシリーズ「Relationship」が同日に開催された。内山結愛の自主企画「tie in reaction」は、個人の音楽的関心とグループ活動を結び付ける場の一つとなる。作品『Bloom』の発売もあり、周年公演で掲げられた言葉が音源の題名にも現れた。',
+'2023/08':'披露頻度の低い楽曲に絞る公演は、定番曲だけでは見えにくいレパートリーに目を向ける企画だった。大阪での初ワンマンは延期となったものの、他の自主企画や対バンを継続。秋には5人体制の1周年に向けて、より多様な形の公演が組まれていく。',
+'2023/09':'愛海・紬実詩・琴山・月海の生誕に関わる予定が集中し、各メンバーが表現したいことを企画に反映する機会となった。「Destroy the Wall」第1回と新体制1周年ワンマン「#NOISE_DANCE_FRENZY」は、同じ月に異なる方向から強度のあるライブ表現を掲げた公演である。琴山は弾き語り作品も発表し、グループと異なる演奏も作品に残している。',
+'2023/10':'3rdアルバム『Camellia』の発売月であり、作品をライブで再現する企画、シューゲイザーのイベントTotal Feedbackでのリリースパーティが組まれた。NaNoMoRaLとの共同音源も発表されており、単独の音楽制作だけではなく共同制作の成果も重なった。フィジカルメディアを題材とした自主企画も音源そのものへの関心を示している。',
+'2023/11':'「leave them all behind」など音楽フェスへの出演と、メンバーの生誕、BAND SETとの対比を題材とする主催公演が併存した。「RAY VS RAY BAND SET」は一つのグループの異なる演奏形態を同じ企画内で比較できる構成であり、従来の対バンとは異なる着想だった。',
+'2023/12':'表RAY・裏RAYの2公演には、披露頻度の少ない楽曲も取り上げるというレパートリーへの関心が現れた。定番のライブ演目を知るファンにも、過去の音源や普段のステージで聴きにくい楽曲に触れるきっかけが作られた。クリスマス・忘年会・所属事務所の企画で一年を締めくくった。',
+'2024/01':'5周年を迎える年の始まりには、KEEP AND WALK FEST、Relationship、tie in reaction、ACOUSTIC & FEEDBACKが並んだ。新年の季節企画から音楽ジャンルに重点を置く公演まで幅が広い。通販のBASEへの移行も告知され、運営面の仕組みも更新された。',
+'2024/02':'新体制の大阪ワンマンは前年8月の延期を経て実現した。音楽の作り手が考えたセットリストを比較する公演では、同じ持ち曲の中から異なる視点で選曲する面白さが示された。アイドルの枠を越えた音楽家との関係を、制作だけでなく公演の構成にも生かす発想である。',
+'2024/03':'RAYの活動目標を考えるカンファレンス、メンバープロデュースの音楽・非音楽の公演など、音楽を披露する以外の活動にも焦点を当てた。「Past + New = Now」はsituasionとの共同企画として始まる。愛海の休止が告知される中でも、グループの企画は継続された。',
+'2024/04':'『vase』は過去の楽曲を再録したEPであり、現在の体制で既存の作品を改めて届ける意味を持つ。リリースイベントでは再録音源にまつわるライブを作り、過去のRAYと現在のRAYをつなげた。イケシブでのギターサウンド企画は、楽曲の音を作る機材や方法を知る場として展開された。',
+'2024/05':'5周年ワンマンは「The Most Cutting Edge Alternative Idol」を掲げ、結成以来続けてきた音楽的な姿勢を節目に示した。周年後には最新のレパートリーと旧衣装・レッスン着をテーマにした公演があり、今のRAYと歴史を振り返るRAYが対照的に見える。初期の作品から現在の表現までを繋ぐ時期だった。',
+'2024/06':'ステージとフロア、王道とオルタナティヴという対比を公演の題材にしている。ここでは楽曲そのものだけでなく、観客との距離、どこで演じるか、どんな側面を強調するかが変数になっている。ファンとの交流企画を同時に続けていた点もRAYの自主企画の特色である。',
+'2024/07':'韓国3公演、中国3公演のアジアツアーは、結成以来の海外の音楽文化との接点を、現地での継続したライブへ発展させた重要な機会である。愛海の休止と遠征欠席が発表され、ツアー時の編成には注意が必要である。国内でもダンス、シューゲイズ、DJの公演が同日に設けられ、ジャンルを横断する活動が具体的な企画名として表れている。',
+'2024/08':'夏の自主フェスはTECHNO、SHOEGAZE、EMO、ALTERNATIVEという複数の音楽ジャンルを明示していた。この時期には琴山のRemix作品も続けて発表される。メンバー個人が電子音楽に関わる創作を行うことと、RAYが多様なジャンルをライブで扱うことが同時期に進んでいた。',
+'2024/09':'「Perennial」は2022年9月の5人体制への再始動から2周年となるワンマンだった。RAY VS RAY BAND SET、Relationship、生誕公演、高知への遠征もあり、音楽・体制・活動地域の複数の軸で活動が続いた。琴山の『TECHNO GIRL』は個人名義の表現を作品としてまとめる一つの節目である。',
+'2024/10':'愛海の復帰が告知され、活動状況が変化した。tie in reactionやOwl Nest、シューゲイザー関連の対バンに加えて、琴山がイケシブで「Re:テクノガール」を企画した。3月に始まった活動目標や音楽機材への関心と、各メンバーの関心を生かした企画が結び付いている。',
+'2024/11':'BiKNやボロフェスタなどアイドル以外の出演者も多いイベントに参加しながら、RAYは公開レコーディングやテーマ別単独ライブを企画した。琴山と内山の個展・内山の生誕は、音楽だけではなく視覚表現や本人の創作にも触れる機会となった。',
+'2024/12':'BELLRING少女ハートとの共同ツアー「NO MY WAY」が始まった。年末のワンマン「全部、花　花と唄い、死ぬ」とRemixプロジェクトの始動は、それまでの活動を次の年に向けて更新する動きであった。作品を一度作って終えるのではなく、別の音やステージで演じ直すという発想が翌年以降にも続いていく。',
+'2025/01':'共同ツアーの大阪公演、SITUASIONとの共同企画、KEEP AND WALK FESTが続いた。一方、シューゲイザーに特化した公演やFEEDBACK SETなど、音響そのものを題材とする異なる演奏形態が登場している。「RAY vs 20 JC-120」という題名は、機材を前面に出した実験的な公演だったことを示す。',
+'2025/02':'愛海の卒業が告知され、2022年に始まった体制に終点が設けられた。共同ツアーの札幌公演や個人企画を続けながら、BAND SETによる「HOW IDOL CLOSE TO BAND(SET)?」が始まった。通常のライブと生演奏を単純に二分するのではなく、アイドルとバンドの関係を問い直す企画として展開していく。',
+'2025/03':'追加メンバーのオーディションが発表される中で、愛海の生誕や共同ツアーの福岡公演が行われた。『Seasons』の発売と多彩な自主企画が並び、現体制としての作品発表・公演と、次の体制へ向けての準備が同時進行していた。',
+'2025/04':'「NO MY WAY」の名古屋公演と共同音源の発表は、前年12月に始まった共同企画の一つの節目となった。4月は愛海の出演と琴山の病状・復帰、5月4日のワンマンの構成について公式告知が繰り返された。メンバーの状態に応じた公演の組み方が必要となり、予定されていた内容がどう変わるのかが説明されていた。',
+'2025/05':'「Preserved Flowers」を最後に愛海が卒業し、新体制は4人となった。ただし琴山の復帰にも段階があったため、在籍体制と実際の舞台上の人数は区別して読む必要がある。動画撮影のルールの変更もこの時期であり、観客がライブを記録・共有する方法にも変化が起きた。',
+'2025/06':'琴山の復帰を迎えた企画とRelationship、音楽にちなんだ商品のリリースイベント、全編BAND SETでのワンマンが続いた。ステージ上の4人という体制を取り戻しながら、演奏者との共同によるライブをさらに深めていた時期である。',
+'2025/07':'夏から秋に向けて新しい楽曲の発表が始まる。『おとぎ』に続いて翌月以降も作品が発表されることとなり、10月のアルバム『White』へとつながる音源面の動きに注目したい。公演では交流をテーマにした企画も継続された。',
+'2025/08':'紬実詩の生誕や福島への遠征、tie in reactionとDestroy the Wallが重なる。異なる地域・異なる対バン相手に向けて活動を続けながら、『天体』も発売された。秋の大きなワンマンとアルバム発表を控えた時期である。',
+'2025/09':'4thアルバム『White』の先行視聴会から、LIQUIDROOMでの「GROOVE! GROOVE! GROOVE!」へと続いた。9月21日のワンマンでは4人の歌とダンスと3台のドラムが同時に演じられた。OTOTOYの公演記事もこの構成を紹介しており、BAND SETを重ねてきたRAYがリズムに焦点を当てた表現へと進んだ節目といえる。',
+'2025/10':'『White』にはRIDEのMark Gardenerのほか、ひとひら、雪国など国内の新しい音楽家が関わった。異なる国・世代・音楽シーンの作家と協働してきたRAYの制作活動が、このアルバムにも引き継がれている。ライブでは各地のフェスに参加すると同時に、BAND SETを用いた自主企画も行った。',
+'2025/11':'沖縄への共同遠征、音楽フェス、生誕公演、テーマ別の自主ライブなどが続く。琴山の「hypermoshkotto」、内山の「声」といった生誕企画は、それぞれが音楽表現に関心を持つメンバーであることを題名にも表している。ライブだけでなく個人名義の作品も次の月に発表された。',
+'2025/12':'9月のGROOVE公演を再び題材とする自主企画、琴山のコットパーティー第1回、内山のソロ企画、他グループとの2マンが並ぶ年末となった。清水正太郎（kurayamisaka）が手掛けた『sagittarius』の発表と春音友希の加入によって、2026年のテーマである「MOD」へ進む準備が整った。',
+'2026/01':'春音友希が加わった新たな5人体制は、前年からの共同企画を引き継ぎながら大塚での自主公演にも参加した。OTOTOYの新体制インタビューでは、2026年の活動テーマとして「MOD」、すなわち改変・改造が取り上げられた。音源・編成・ライブの見せ方を変えてきたRAYが、その変化自体を一年のテーマとして明確化したのである。',
+'2026/02':'Remix EP『MOSH』は既存のRAY楽曲をT.M.Pがダンストラックへ作り変えた作品であり、翌月の連動企画へつながる。同月には『ambience』も発表され、異なる音楽テーマを持つRemix作品が並ぶ。BAND SETの企画名にもIDOLBANDSETが登場し、ライブの編成と音源の両方でMODを具体化していく。',
+'2026/03':'3月には2作のRemix EPと連動する公演がそれぞれ実施された。音源の改変を単なる配信作品として終わらせず、ライブでどのように再現するかを扱った企画である。5月のO-EASTワンマンの題名を変更する告知もあり、グルーヴを重視する方向が公演の名称に現れた。',
+'2026/04':'シングル『MOD』と『夢の中へ』が発表され、5月のワンマンへ向けた動きが続いた。新作と初期アルバム『Pink』を題材にするBAND SET企画が同じ時期にあることは、RAYの新しい表現が既存作品の再解釈にも及んでいることを示す。一方で春音の学業による欠席予定と琴山の卒業が公式に発表された。',
+'2026/05':'O-EASTでの「#MOD_GROOVE」は、音楽を耳で聴くだけでなく視覚的にも感じることをテーマに掲げた。事前インタビューでは、楽曲やグルーヴを舞台演出と合わせて考えるという挑戦が語られている。新しい表現を大きな会場で示すと同時に、春音の個性を知るためのトーク企画も組まれた。',
+'2026/06':'のうまらいずのデビューが記録される一方、RAYはAQとの京都・東京での2マン、BELLRING少女ハートとの公演などを続けた。IDOL SHOEGAZEのような音楽に焦点を置く自主企画と、大塚での娯楽性の高い企画が並び、継続的な活動の幅が見える。',
+'2026/07':'伝統音楽プロジェクトの第2弾として阿波踊りとアイドルソングを組み合わせた企画と『ぞめき』が発表された。シューゲイザーや電子音楽との協働に加えて、伝統音楽もRAYの表現の対象となった。またIDOL BAND SETの単独公演があり、過去の楽曲を別の編成で演じる試みも続いた。',
+'2026/08':'台湾・香港のkinoue64とのツアー、SITUASIONとのスプリット音源、北海道遠征が近い時期に並び、国内外の音楽家との共演が引き続き活動の中核にある。琴山のコットパーティーと紬実詩のプロデュース公演もあり、メンバーそれぞれが企画を持つ活動を続けていた。',
+'2026/09':'内山の活動10周年、野外フェス、#MOD_GROOVE改を経て、9月23日の「#MOD_moment」が琴山しずくの卒業公演となった。5年前に琴山が加入した「moment」と呼応する題名が、この体制の歴史の節目を示している。以後は内山結愛、月海まお、紬実詩、春音友希の4人体制として活動が続く。',
+'2026/10':'琴山卒業後の4人体制では、月海まおプロデュースのノイズ企画や打楽器を掲げたイベント、GLOWING UP!!などが続いた。予定されていた自主練公開の延期に伴う急遽のカラオケ企画もあり、状況に応じて自主公演を成立させる運用が見られる。',
+'2026/11':'ボロフェスタや日台音楽交流企画を通じた外部との交流が続く一方、メンバープロデュース公演や公開自主練が実施された。内山・春音の個別企画は、新しい4人体制の各メンバーの個性を知る場でもある。重大発表をテーマにした企画の記録もあるが、発表内容は登録情報から断定せず、公演の開催事実を記す。',
+'2026/12':'衣装の世代交代を題材にした公演から、IDOL BAND SETとしての海外公演、tie in reaction、甲斐莉乃の個人企画まで続く。初期体制のメンバーの活動もRAYとは区別して記録することで、グループの歴史と各人の歩みを一緒に辿ることができる。年末ワンマンについては実施前の情報を開催済みの歴史とは区別する。'
 };
-const historyYears=[...new Set([...historyChapters.map(c=>c[0]),...historyEvents.map(e=>historyDate(e.date).slice(0,4)),...historyDiscs.map(r=>historyDate(r[0]).slice(0,4))])].sort();
-const historySources={'2019':['1178101548905222144','1180785119407136768'],'2020':['1329378926943059970','1338091328849076227'],'2021':['1370328770209443849','1411321934428528644','1411323162281668616'],'2022':['1483423998444589057','1524728648607010820','1530021052231057409','1530756677481693184'],'2024':['1766418703913242945','1810599788871893381','1821169619727798475','1873752158899998769'],'2025':['1886761649115422903','1900743841508163923'],'2026':['2049111438904693057','2098336076184318385']};
-const historyReports={'2019':[['結成時の報道（ぴあ）','https://lp.p.pia.jp/article/news/46424/index.html']],'2025':[['作品・演奏形態の紹介（TuneCore）','https://www.tunecore.co.jp/the-magazine/newreleases/638530']],'2026':[['新体制インタビュー（OTOTOY）','https://ototoy.jp/feature/2026011401']]};
+// Announcements are attributed to the operator, using the registered headline where further detail is unavailable.
+const historyNoticePhrases={
+'甲斐莉乃 声帯結節':'甲斐莉乃の声帯結節について報告した',
+'声帯結節が回復。2019年08月04日より歌唱復帰。':'声帯結節が回復し、8月4日から歌唱に復帰することを伝えた',
+'扁桃周囲膿瘍によりドクターストップ':'扁桃周囲膿瘍に伴う医師の活動停止指示について報告した',
+'月日ライブ復帰':'月日のライブ復帰を報告した',
+'ダンス復帰のお知らせ':'ダンスへの復帰について知らせた',
+'白川さやか 2019年11月05日のライブを区切りに活動休止（高校受験）。':'白川さやかが高校受験のため11月5日のライブを区切りに活動を休止することを告知した',
+'自主レーベル「DISTORTED RECORDS」設立':'自主レーベル「DISTORTED RECORDS」の設立を発表した',
+'12月上旬より扁桃腺摘出手術のお知らせ':'12月上旬からの扁桃腺摘出手術について報告した',
+'2020年01月12日よりライブ復帰のお知らせ':'1月12日からのライブ復帰について知らせた',
+'新型コロナウイルス対策について':'新型コロナウイルスへの対策について説明した',
+'今後2週間のRAY参加予定イベントに関するお知らせ':'今後2週間にRAYが参加予定だったイベントについて方針を知らせた',
+'RAY公式通販「BOOTH」開設':'公式通販「BOOTH」の開設を発表した',
+'RAY、事務所を「合同会社SOVA」へ移籍':'所属事務所を合同会社SOVAへ移籍することを発表した',
+'白川さやか卒業のお知らせ':'白川さやかの卒業を告知した',
+'2021年01月発令の緊急事態宣言下に於ける弊社対応について':'1月に発令された緊急事態宣言下での対応を説明した',
+'2021年01月21日よりRAY物販がPayPayに対応':'翌21日から物販にPayPay決済を導入することを知らせた',
+'RAY追加メンバーオーディション開催':'追加メンバーオーディションの開催を発表した',
+'2021年04月発令の緊急事態宣言下に於ける弊社対応について':'4月の緊急事態宣言下における対応を説明した',
+'緊急事態宣言下に於ける5/12以降の弊社対応について':'緊急事態宣言下での5月12日以降の対応を知らせた',
+'緊急事態宣言下に於ける6/1以降の弊社対応について':'緊急事態宣言下での6月1日以降の対応について説明した',
+'新メンバー「琴山しずく」加入':'琴山しずくの新メンバー加入を正式に発表した',
+'新ロゴ発表':'新しいグループロゴを発表した',
+'新型コロナウイルス自粛関連 経緯・判断状況':'新型コロナウイルスに伴う活動自粛の判断と経緯を説明した',
+'SNSのDMに関するお知らせ':'SNSのダイレクトメッセージの取り扱いについて知らせた',
+'新型コロナウイルス感染症の影響による活動自粛終了のご報告':'新型コロナウイルス感染症による活動自粛の終了を報告した',
+'RAY楽曲カラオケ配信開始':'RAYの楽曲のカラオケ配信開始を発表した',
+'月日活動休止のお知らせ':'月日の活動休止を告知した',
+'特典会レギュレーション変更のお知らせ':'特典会の運用ルールの変更を知らせた',
+'甲斐莉乃の腰痛についてのお知らせ':'甲斐莉乃の腰痛について報告した',
+'月日部分出演のお知らせ':'月日が公演に部分出演することを知らせた',
+'合同会社SOVAスタッフ募集':'所属事務所の合同会社SOVAがスタッフの募集を告知した',
+'甲斐莉乃 活動休止のお知らせ':'甲斐莉乃の活動休止を発表した',
+'現体制終了・活動休止のお知らせ':'現体制を終了し、一定期間活動を休止することを発表した',
+'RAY新体制メンバーオーディション開催':'新体制に向けたメンバーオーディションの開催を告知した',
+'入場特典トレカについて':'入場特典のトレーディングカードについて案内した',
+'甲斐莉乃 ライブ復帰のお知らせ':'甲斐莉乃のライブ復帰を知らせた',
+'現体制ラストワンマン後の体制について':'現体制ラストワンマン後の体制を説明した',
+'メンバー新型コロナウイルス陽性のお知らせ':'メンバーの新型コロナウイルス陽性について報告した',
+'チェキ料金・券種改定のお知らせ':'チェキの料金と券種の改定を告知した',
+'5/3以降の新型コロナ感染症対策について':'5月3日以降の新型コロナ感染症対策を案内した',
+'RAY公式通販送料改定及びBASE移行のお知らせ':'通販の送料を改定しBASEへ移行することを案内した',
+'愛海 活動休止のご報告':'愛海の活動休止を報告した',
+'愛海復帰のお知らせ':'愛海の復帰を告知した',
+'琴山しずくのパフォーマンスが少し緩めになります':'琴山しずくのパフォーマンスを調整することを知らせた',
+'愛海 RAY ASIA TOUR KOREA / CHINA欠席について':'愛海が韓国・中国のアジアツアーに欠席することを伝えた',
+'愛海の活動休止期間延長について':'愛海の活動休止期間延長を報告した',
+'RAY物販 クレジットカード決済試験導入のお知らせ':'物販へのクレジットカード決済の試験導入を知らせた',
+'#FeelFreeToRemix プロジェクト始動':'「#FeelFreeToRemix」プロジェクトの始動を発表した',
+'愛海 卒業のお知らせ':'愛海の卒業を告知した',
+'RAY追加メンバーオーディション2025':'2025年の追加メンバーオーディションを発表した',
+'愛海のライブ出演についてご報告':'愛海のライブ出演について報告した',
+'琴山の病状、ライブ復帰についてご報告':'琴山しずくの病状とライブ復帰に関する状況を報告した',
+'5/4ワンマンの構成についてご報告、みなさまへのお願い':'5月4日のワンマンの構成を説明し、来場者へのお願いを伝えた',
+'琴山しずく回復しつつあります':'琴山しずくが回復しつつあることを報告した',
+'琴山の病状及び、5/4ワンマンの演出について':'琴山しずくの病状と5月4日のワンマンの演出について説明した',
+'5/4ワンマンの構成について':'5月4日のワンマンの構成を改めて知らせた',
+'琴山しずく 活動復帰のお知らせ①':'琴山しずくの活動復帰に関する第1報を発表した',
+'ライブ・特典会レギュレーション「動画撮影可能」に変更':'ライブ・特典会のレギュレーションを動画撮影可能へ変更すると告知した',
+'琴山しずく 活動復帰のお知らせ②':'琴山しずくの活動復帰について第2報を発表した',
+'O-EASTワンマンの公演タイトルを「#MOD_SHIBUYA」から「#MOD_GROOVE」へ変更':'O-EASTワンマンの題名を「#MOD_SHIBUYA」から「#MOD_GROOVE」へ変更すると発表した',
+'春音友希 学業のため5/15-5/24のイベントをお休みします':'春音友希が学業のため5月15日から24日までのイベントを休むことを告知した',
+'9/23 琴山しずく卒業のお知らせ':'琴山しずくが9月23日に卒業することを発表した',
+'本年度以降のRAY生誕イベントについて':'2026年度以降の生誕イベントの方針について案内した',
+'RAY主催イベントのチケットサイトについて':'主催イベントのチケットサイトについて案内した',
+'琴山しずく卒業に関するアナウンス':'琴山しずくの卒業に関する案内を改めて発表した',
+'RAY特典会マスク着用について':'特典会のマスク着用に関する案内を出した',
+'琴山しずくへのお手紙・プレゼントについて':'卒業後の琴山しずくへの手紙・プレゼントに関する案内を出した'
+};
+const historyNotices=RAY_NOTICE_DATA.filter(r=>r[0]&&r[1]).sort((a,b)=>historyDate(a[0]).localeCompare(historyDate(b[0])));
+const historyTokens=v=>String(v??'').split(/[,，、｜\n]+/).map(v=>v.trim()).filter(Boolean);
+const historyClean=v=>String(v??'').replace(/\s+/g,' ').trim();
+const historyTitle=v=>historyEscape(historyClean(v));
+const historyEventText=(e,omitActor=false)=>{
+ const date=historyDate(e.date),categories=historyTokens(e.category),artists=historyTokens(e.performers),title='<span data-history-event="'+historyEscape(e.id)+'">'+(String(e.title).includes('「')?'『'+historyTitle(e.title)+'』':'「'+historyTitle(e.title)+'」')+'</span>';
+ const actor=artists.length?historyEscape(artists.join('・')):'出演者';
+ const venues=String(e.venue??'').split(/[,\n]+/).map(v=>v.trim()).filter(Boolean);
+ const venue=venues.length?historyTitle(venues.slice(0,2).join('・'))+(venues.length>2?'などで':'で'):'';
+ const subject=omitActor?'':actor+'が';
+ const status=historyStatus(e);
+ if(status==='延期'||status==='中止・出演キャンセル')return title+'は'+(e.postponed&&!e.cancelled?'延期となった':'中止または出演キャンセルとなった');
+ const future=date>today;
+ const hosts=categories.some(c=>['主催','RAY大塚主催','生誕イベント','ワンマンライブ','単独出演イベント'].includes(c));
+ // Some events have both solo and group appearances. Preserve the recorded artist names instead of assuming every appearance is by RAY.
+ if(future)return title+'が'+(venue||'')+'開催予定となっている';
+ if(artists.length===0)return venue+title+'のイベント記録が残っている';
+ if(/個展|展示会/.test(e.title))return subject+venue+title+'を開催した';
+ if(hosts&&artists.length===1&&categories.includes('主催'))return subject+venue+title+'を開催した';
+ if(categories.includes('ワンマンライブ'))return venue+actor+'のワンマン'+title+'が行われた';
+ if(categories.includes('生誕イベント'))return venue+title+'が開催され、'+actor+'が出演した';
+ if(categories.includes('リリースイベント'))return subject+venue+title+'に参加した';
+ if(hosts)return venue+title+'が開催され、'+actor+'が出演した';
+ return subject+venue+title+'に出演した';
+};
+const historyDiscText=(r)=>{
+ const artists=historyTokens(r[2]),kind={Album:'アルバム',Single:'シングル',EP:'EP','Split EP':'スプリットEP','Split Single':'スプリットシングル'}[r[3]]||'音源';
+ const title='<span data-history-release="true">『'+historyTitle(r[1])+'』</span>',date=historyDate(r[0]);
+ const name=artists.length>5?'RAYも参加したコンピレーション':artists.length?historyEscape(artists.join('・'))+'の'+kind:kind;
+ const label=historyClean(r[4]);const by=label&&label!=='-'?'（'+historyEscape(label)+'）':'';
+ return name+title+by+'が'+(date>today?'発売予定となっている':'リリースされた');
+};
+const historyNoticeText=(r,i)=>{
+ const title=String(r[1]).trim(),phrase=historyNoticePhrases[title];
+ return '公式アカウントは<span data-history-notice="'+i+'">'+(phrase?historyEscape(phrase):'「'+historyTitle(title)+'」について案内した')+'</span>';
+};
+// Within each month, all three sources are merged into one chronological sequence.
+// Group dates into readable paragraphs; every registered item keeps one marker for coverage tests.
+const historyItems=[
+ ...historyEvents.map(e=>({date:historyDate(e.date),kind:'event',time:String(e.date),record:e})),
+ ...historyDiscs.map(r=>({date:historyDate(r[0]),kind:'release',time:'',record:r})),
+ ...historyNotices.map((r,i)=>({date:historyDate(r[0]),kind:'notice',time:'',record:r,index:i}))
+].sort((a,b)=>a.date.localeCompare(b.date)||({notice:0,release:1,event:2}[a.kind]-{notice:0,release:1,event:2}[b.kind])||a.time.localeCompare(b.time));
+const historyByMonth=new Map();
+for(const item of historyItems){
+ if(!/^\d{4}\/\d{2}\/\d{2}$/.test(item.date))continue;
+ const month=item.date.slice(0,7);
+ if(!historyByMonth.has(month))historyByMonth.set(month,[]);
+ historyByMonth.get(month).push(item);
+}
+function historyMonthText(month,items){
+ const monthNum=Number(month.slice(5)),year=month.slice(0,4);
+ const note=historyEditorial[month],byDate=new Map();
+ for(const item of items){if(!byDate.has(item.date))byDate.set(item.date,[]);byDate.get(item.date).push(item);}
+ const paragraphs=[],parts=[];let length=0,records=0,first=true,previousItem=null;
+ for(const [date,entries] of byDate){
+  const [,m,d]=date.split('/'),dateText=(first?monthNum+'月':'')+Number(d)+'日';
+  const sentences=entries.map((item,i)=>{
+   const previousEvent=previousItem?.kind==='event'?previousItem.record:null;
+   const sameArtists=previousEvent&&historyTokens(previousEvent.performers).join('｜')===historyTokens(item.kind==='event'?item.record.performers:'').join('｜')&&!historyStatus(previousEvent);
+   const sameSeries=previousEvent&&item.kind==='event'&&historyTokens(item.record.series).some(v=>historyTokens(previousEvent.series).includes(v))&&!historyStatus(previousEvent)&&!historyStatus(item.record);
+   const value=item.kind==='event'?historyEventText(item.record,Boolean(sameArtists&&i>0)):item.kind==='release'?historyDiscText(item.record):historyNoticeText(item.record,item.index);
+   const prefix=i===0?dateText+'、':i===1?'同日には、':i===2?'また、':'さらに、';
+   previousItem=item;
+   return prefix+(sameSeries&&i===0?'同じ企画の公演として、':'')+value+'。';
+  });
+  let joined=sentences.join('');
+  if(first&&date>today)joined='今後の予定として、'+joined;
+  // Paragraphs stay short enough for mobile; never hide the text behind a toggle.
+  if(parts.length&&(length+joined.length>1050||records+entries.length>5)){paragraphs.push(parts.join(''));parts.length=0;length=0;records=0;if(!first)joined=monthNum+'月'+joined;}
+  parts.push(joined);length+=joined.length;records+=entries.length;first=false;
+ }
+ if(parts.length)paragraphs.push(parts.join(''));
+ return (note?'<p>'+historyEscape(note)+'</p>':'')+paragraphs.map(p=>'<p>'+p+'</p>').join('');
+}
+const historyYears=[...new Set([...historyChapters.map(c=>c[0]),...historyByMonth.keys()].map(v=>v.slice(0,4)))].sort();
 const historyContent=document.querySelector('#history-content');
-historyContent.innerHTML='<p class="history-prose">2019年の結成から現在まで、メンバーの変遷、重要な公演、作品、活動の広がりを年ごとに紹介します。本文を読むだけでRAYの歴史を辿ることができ、各年の詳しい記録もこのページ内で確認できます。</p><nav aria-label="年代別の目次" style="display:flex;flex-wrap:wrap;gap:8px;margin:24px 0">'+historyYears.map(y=>'<a class="account-link" href="#history-'+y+'">'+y+'年</a>').join('')+'</nav>'+historyYears.map(y=>{
- const chapter=historyChapters.find(c=>c[0]===y),pastEvents=historyEvents.filter(e=>historyDate(e.date).startsWith(y+'/')&&historyDate(e.date)<=today),pastDiscs=historyDiscs.filter(r=>historyDate(r[0]).startsWith(y+'/')&&historyDate(r[0])<=today),futureEvents=historyEvents.filter(e=>historyDate(e.date).startsWith(y+'/')&&historyDate(e.date)>today),futureDiscs=historyDiscs.filter(r=>historyDate(r[0]).startsWith(y+'/')&&historyDate(r[0])>today);
- const sources=(historySources[y]||[]).map(id=>'<a class="account-link" href="https://x.com/_RAY_world/status/'+id+'" target="_blank" rel="noopener noreferrer">'+historyEscape(RAY_NOTICE_DATA.find(r=>String(r[2]).includes(id))?.[1]||'公式告知')+'</a>').concat((historyReports[y]||[]).map(([label,url])=>'<a class="account-link" href="'+url+'" target="_blank" rel="noopener noreferrer">'+historyEscape(label)+'</a>'));
- return '<section class="content-section" id="history-'+y+'" style="scroll-margin-top:100px"><h2>'+y+'年'+(chapter?' ｜ '+historyEscape(chapter[1]):' ｜ 公開済みの記録・予定')+'</h2><div class="surface history-prose">'+(chapter?chapter[2].map(p=>'<p>'+historyEscape(p)+'</p>').join(''):'')+
- (pastEvents.length||pastDiscs.length?'<details><summary style="cursor:pointer;font-weight:600">この年の重要イベント・音源（公演'+pastEvents.length+'件・音源'+pastDiscs.length+'件）</summary>'+historyRecords(pastEvents,pastDiscs)+'</details>':'')+
- (futureEvents.length||futureDiscs.length?'<details><summary style="cursor:pointer;font-weight:600">今後の開催・発売予定</summary>'+historyRecords(futureEvents,futureDiscs)+'</details>':'')+
- (sources.length?'<details style="margin-top:12px"><summary style="cursor:pointer">参照資料</summary><div class="account-links">'+sources.join('')+'</div></details>':'')+'</div></section>';
+historyContent.innerHTML='<p class="history-prose">2019年5月の結成から現在までのRAYの歴史を、重要公演や作品、公式発表を通して辿ります。メンバーの変遷、音楽的な挑戦、各地での活動、メンバー個人の表現についても、時代の流れの中で紹介します。</p><nav aria-label="年代別の目次" style="display:flex;flex-wrap:wrap;gap:8px;margin:24px 0">'+historyYears.map(y=>'<a class="account-link" href="#history-'+y+'">'+y+'年</a>').join('')+'</nav>'+historyYears.map(y=>{
+ const chapter=historyChapters.find(c=>c[0]===y),months=[...historyByMonth].filter(([m])=>m.startsWith(y+'/'));
+ const past=months.some(([,items])=>items.some(i=>i.date<=today));
+ const title=chapter?chapter[1]:past?'活動の記録':'今後の活動予定';
+ return '<section class="content-section" id="history-'+y+'" style="scroll-margin-top:100px"><h2>'+y+'年 ｜ '+historyEscape(title)+'</h2><div class="surface history-prose">'+
+ (chapter?chapter[2].map(p=>'<p>'+historyEscape(p)+'</p>').join(''):'')+months.map(([m,items])=>historyMonthText(m,items)).join('')+'</div></section>';
 }).join('');

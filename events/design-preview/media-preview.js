@@ -37,7 +37,7 @@ const rowArtists=row=>{
  return [...new Set(matched)];
 };
 const rayProjects=new Set(['RAY3周年ワンマンライブ「works」Special Interview','Total Feedback - 配信番組 [SOME CANDY TALKING]']);
-const categoryArtists=(row,category)=>{if(rayProjects.has(category))return ['RAY'];if(category==='日記（RAY）'&&!listTokens(row[4]).length&&row[3]==='RAYのわちゃわちゃ交換日記'&&/^【2020\/12\/24 甲斐莉乃】/.test(row[1]))return ['甲斐莉乃'];return rowArtists(row);};
+const categoryArtists=(row,category)=>rayProjects.has(category)?['RAY']:rowArtists(row);
 const idolCategory='#内山結愛一日一アイドル';
 // Stable period keys preserve deep links, and future years are not silently excluded.
 const idolPeriod=row=>{const year=dateKey(row[0]).slice(0,4);return year==='2023'||year==='2024'?'2023-2024':/^\d{4}$/.test(year)?year:'undated';};
