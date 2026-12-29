@@ -52,15 +52,15 @@ const historyShortDate=v=>{const [,m,d]=historyDate(v).split('/');return Number(
 // The editorial passages explain the relationship of successive records, not merely their dates.
 // Each month's event, release and announcement sentences appear immediately in the narrative.
 const historyEditorial={
-'2019/05':'RAYは2019年5月に活動を開始した。結成時の報道では、アイドルとさまざまな音楽ジャンルとの融合を目指す活動として紹介されている。デビュー当時の報道でもRingo Deathstarrからの楽曲提供や、ファン参加型のプロジェクト「collections」を活用した活動が紹介されている。5月20日にはPREDAWNの第1回が開催され、同年中に第7回まで続く自主企画シリーズとなった。',
-'2019/06':'始動から約1か月で、海外バンドの来日企画と自主企画を行き来する活動が現れている。アイドル同士の対バンだけでなく、別の音楽文化と接点を持つ機会がすでに存在していた。京都での観光企画と滋賀でのライブを同日に行ったことも、後年にも見られる遠征先での交流企画の早い時期の例である。',
-'2019/07':'LosingMySilentDoorsやエイプリルブルーの企画に参加し、シューゲイザーなどに携わる音楽家と同じイベントに出演した。一方、結成直後からメンバーの歌唱・出演状況の変化もあり、7月には甲斐莉乃の歌唱に関する告知も行われた。',
-'2019/08':'他主催のライブ、海外ツアー記念企画、夏祭り、自主企画が同じ月に並ぶ。対バンに加え、季節行事やファンとの交流企画も初期から開催された。PREDAWNは8月30日に第4回を開催しており、他主催イベントへの出演と並行して続けられた。',
-'2019/09':'9月にはメンバーの生誕公演や個人の創作活動が記録されている。白川さやかの生誕公演が行われる一方、甲斐莉乃は初個展を開催した。歌唱やダンスにとどまらない個人の創作活動がRAYの歴史に並行して存在している。また、白川の受験による休止告知もあり、受験を理由とした活動休止についても公式から発表された。',
-'2019/10':'10月には自主レーベルの設立と初シングルの発売が相次いだ。『Blue』には「Meteor」「バタフライエフェクト」「世界の終わりは君とふたりで」が収められ、後年の活動にもつながる初期レパートリーを形にした。台湾・台北のTotal Feedbackにも出演しており、国内外の音楽シーンとの関係を早くからライブに結び付けていた。一方で中止・延期の記録もあり、同月にはNoMaps MUSIC PARTYの中止・出演キャンセルとPREDAWN第6回の延期の記録も残る。',
+'2019/05':'結成時の報道では、アイドルとさまざまな音楽ジャンルとの融合を目指す活動として紹介されている。同じ報道ではRingo Deathstarrからの楽曲提供や、ファン参加型のプロジェクト「collections」を活用した活動が紹介されている。PREDAWNは同年中に第7回まで続く自主企画シリーズとなった。',
+'2019/06':'始動から約1か月で、海外バンドの来日公演や自主企画などにも出演している。京都での観光と滋賀でのライブを同日に行ったことは、後年にも見られる遠征先での交流企画の初期の例である。',
+'2019/07':'こうした公演を通じ、結成当初からシューゲイザーなどに携わる音楽家との共演が続いた。一方で、甲斐莉乃の歌唱にも一時的な変化が生じた。',
+'2019/08':'対バンに加え、季節行事やファンとの交流企画も初期から開催された。PREDAWNも他主催イベントへの出演と並行して続けられた。',
+'2019/09':'9月にはメンバーの生誕公演や個人の創作活動が記録されている。白川さやかの生誕公演が行われる一方、甲斐莉乃は初個展を開催した。歌唱やダンスにとどまらない個人の創作活動がRAYの歴史に並行して存在している。また、白川が受験を理由に活動を休止することも公式から発表された。',
+'2019/10':'10月には自主レーベルの設立と初シングルの発売が相次いだ。『Blue』には「Meteor」「バタフライエフェクト」「世界の終わりは君とふたりで」が収められ、後年の活動にもつながる初期レパートリーを形にした。台湾・台北のTotal Feedbackにも出演しており、国内外の音楽シーンとの関係を早くからライブに結び付けていた。一方で中止・延期の記録もあり、予定されていた公演の中には、実施できなかったものもあった。',
 '2019/11':'11月はメンバーの個人企画と活動休止が重なる時期だった。白川の受験休止、内山の生誕、甲斐の個人企画が近い時期にあり、メンバー個人の企画もグループの公演と並行して記録されている。延期されていたPREDAWNも再び開催され、11月23日には大黒メロンちゃんを迎えたRAY Acoustic Setの初演が記録されている。',
 '2019/12':'年末は照明演出を掲げたライブや自主企画、甲斐莉乃が自身について語る企画まで幅広い。初年度には自主企画PREDAWNが第7回まで開催され、シングル作品やメンバー個人の企画も発表された。翌年には初アルバムと初ワンマンが控えていた。',
-'2020/01':'年初にはバラエティ企画とPREDAWNがあり、続いてRingo Deathstarrの来日公演という結成時から楽曲提供の関係があったバンドの来日公演にも出演した。RAY主催のイベントと、他の音楽家が出演するイベントの双方に参加した月だった。',
+'2020/01':'年初にはバラエティ企画とPREDAWNがあり、結成時から楽曲提供を受けていたRingo Deathstarrの来日公演にも出演した。RAY主催のイベントと、他の音楽家が出演するイベントの双方に参加した月だった。',
 '2020/02':'持ち曲全曲を披露する無料イベントは、初めてRAYを見る人がグループのレパートリー全体に触れられる機会だった。しかし社会では新型コロナウイルス感染症への対応が始まり、運営からも対策や今後の出演に関する告知が続く。この月は全曲披露イベントが行われる一方、感染症への対応に関する告知も行われた。',
 '2020/03':'月日の生誕や白川さやかの復帰公演が行われ、個人の節目とグループの活動が交差した。前年秋から休止していた白川が戻った一方で、公演の延期も記録されている。3月29日に予定されていたPREDAWN vol.10は延期となった。',
 '2020/04':'会場での活動が制約されるようになった春、予定していた公演は延期となり、通販の拡充も進められた。公式通販BOOTHの開設は、ライブ会場に足を運べない時期にもファンが音源や関連商品に触れられる窓口となる。ライブの予定変更と並行して、通販の新設も行われた。',
@@ -72,7 +72,7 @@ const historyEditorial={
 '2020/11':'この月は生誕・衣装公演が豊富であり、内山結愛が20歳を迎えた企画や延期されていた甲斐莉乃の「灰」が開催された。グループの外では所属事務所の移籍という変化も起こった。翌年3月にはSOVA主催のOwl Nestにも出演している。',
 '2020/12':'新衣装とクリスマスライブで一年を締めくくる中、白川さやかの卒業が告知された。前年5月から続いた初期4人の体制は、翌年2月で区切りを迎えることになる。2020年は初アルバム・初ワンマンを実現した反面、感染症や体制変更への対応を迫られた年でもあった。',
 '2021/01':'前年に続いて感染症対策が必要な状況で、RAYはオンライン企画や短時間の単独ライブ、衣装をテーマにした公演など、さまざまな形でライブを組み立てていた。「40 minutes poetry」のように演目の時間を明示する自主公演は、1月21日と26日に開催された自主企画である。',
-'2021/02':'2月23日は初期体制の終点であり、新しい体制の始点でもある。白川さやかの卒業公演の中で、白川を含む4人から、内山・甲斐・月日の3人へと切り替わった。この公演は体制別の記録では初期4人体制と3人体制の双方に該当する。',
+'2021/02':'白川さやかの卒業公演の中で、白川を含む4人から、内山・甲斐・月日の3人へと切り替わった。この公演は体制別の記録では初期4人体制と3人体制の双方に該当する。',
 '2021/03':'3人体制が始まった3月には追加メンバーの募集が発表された。SOVAによる「Owl Nest」や内山の「B2BtoU」の始まりは、グループとソロ双方で新たな企画が記録されている。月日の生誕ではソロとRAYの単独公演が分けられ、個人活動とグループ活動を同日に体験できる構成だった。',
 '2021/04':'無銭ライブであえて撮影不可とする日を設けるなど、公演ごとに撮影の可否や演奏内容を設定していた。甲斐莉乃の生誕からフルバンドの対バンまで、3人体制でも異なる企画に関わっている。4月には緊急事態宣言下での対応に関する告知と中止の記録もある。',
 '2021/05':'結成2周年の単独公演は当初の5月1日から延期され、5月22日に実施された。デビューから2年の活動を振り返る機会を確保しながら、無料ライブや対談企画も続けている。この時期の公演は、2月23日から7月3日までの3人体制で行われた。',
@@ -265,10 +265,67 @@ for(const item of historyItems){
  if(!historyByMonth.has(month))historyByMonth.set(month,[]);
  historyByMonth.get(month).push(item);
 }
+// Place contextual commentary beside the record it explains, rather than in a detached monthly synopsis.
+const historyMatchText=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'');
+const historyContextTerms=item=>{
+ const r=item.record;
+ if(item.kind==='event')return [r.title,...historyTokens(r.series),...String(r.venue??'').split(/[,\n]+/),...historyTokens(r.coPerformers??r.coartists??'')];
+ if(item.kind==='release')return [r[1]];
+ return [r[1],historyNoticePhrases[String(r[1]).trim()]||''];
+};
+const historyContextByDate=(month,items,note)=>{
+ const before=[],after=new Map();if(!note||!items.length)return {before,after};
+ const days=[...new Set(items.map(i=>i.date))],monthNum=Number(month.slice(5));
+ const sentences=note.match(/[^。！？]+[。！？]+|[^。！？]+$/g)||[];
+ const mapped=sentences.map(sentence=>{
+   const dateMatches=[...sentence.matchAll(/(?:(\d{1,2})月)?(\d{1,2})日(?!間)/g)].filter(m=>!m[1]||Number(m[1])===monthNum);
+   const exact=dateMatches.map(m=>month+'/'+String(Number(m[2])).padStart(2,'0')).filter(v=>days.includes(v));
+   if(exact.length)return exact[exact.length-1];
+   const norm=historyMatchText(sentence),scores=new Map();
+   for(const item of items){
+     let score=0;
+     for(const raw of historyContextTerms(item)){
+       const term=historyMatchText(raw);
+       if(term.length<3||['ray','ライブ','ワンマン','イベント','ツイキャス','中止','延期'].includes(term))continue;
+       if(norm.includes(term)){score=Math.max(score,term.length*4);continue;}
+       // A distinctive shared phrase allows matching a shortened event title.
+       for(let n=Math.min(14,term.length,norm.length);n>=4;n--){
+         let matched=false;
+         for(let i=0;i<=term.length-n;i++){
+           const part=term.slice(i,i+n);
+           if(part.includes('ライブ')||part.includes('イベント')||part.includes('ワンマン')||part.includes('お知らせ')||part.includes('開催')||part.includes('出演'))continue;
+           if(norm.includes(part)){score=Math.max(score,n*2);matched=true;break;}
+         }
+         if(matched)break;
+       }
+     }
+     if(score)scores.set(item.date,Math.max(score,scores.get(item.date)||0));
+   }
+   const ranked=[...scores].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+   return ranked.length&&ranked[0][1]>=8&&(!ranked[1]||ranked[0][1]>ranked[1][1])?ranked[0][0]:null;
+ });
+ // Known contextual passages whose titles do not expose their subject (e.g. membership changes).
+ const known={'2019/05':{0:'2019/05/01',1:'2019/05/01',2:'2019/05/20'},'2019/06':{0:'2019/06/17',1:'2019/06/29'},'2019/07':{0:'2019/07/06',1:'2019/07/14'},'2019/08':{0:'2019/08/11',1:'2019/08/30'},'2021/02':{0:'2021/02/23',1:'2021/02/23'}};
+ for(const [i,date] of Object.entries(known[month]||{}))if(days.includes(date)&&Number(i)<mapped.length)mapped[i]=date;
+ for(let i=0;i<sentences.length;i++){
+   let date=mapped[i];
+   if(!date){
+     const previous=mapped.slice(0,i).reverse().find(Boolean);
+     const next=mapped.slice(i+1).find(Boolean);
+     if(!previous&&next&&i===0){before.push(historyEscape(sentences[i]));continue;}
+     date=previous||next||(i===0?days[0]:days[days.length-1]);
+   }
+   if(!after.has(date))after.set(date,[]);
+   after.get(date).push(historyEscape(sentences[i]));
+ }
+ return {before,after};
+};
+
 function historyMonthText(month,items){
  const monthNum=Number(month.slice(5)),year=month.slice(0,4);
  const note=historyEditorial[month],byDate=new Map();
  for(const item of items){if(!byDate.has(item.date))byDate.set(item.date,[]);byDate.get(item.date).push(item);}
+ const context=historyContextByDate(month,items,note);
  const paragraphs=[],parts=[];let length=0,records=0,first=true,previousItem=null;
  for(const [date,entries] of byDate){
   const [,m,d]=date.split('/'),dateText=(first?monthNum+'月':'')+Number(d)+'日';
@@ -282,13 +339,15 @@ function historyMonthText(month,items){
    return prefix+(sameSeries&&i===0?'同じ企画の公演として、':'')+value+'。';
   });
   let joined=sentences.join('');
+  if(context.after.has(date))joined+=context.after.get(date).join('');
   if(first&&date>today)joined='今後の予定として、'+joined;
+  if(first&&context.before.length)joined=context.before.join('')+joined;
   // Paragraphs stay short enough for mobile; never hide the text behind a toggle.
   if(parts.length&&(length+joined.length>1050||records+entries.length>5)){paragraphs.push(parts.join(''));parts.length=0;length=0;records=0;if(!first)joined=monthNum+'月'+joined;}
   parts.push(joined);length+=joined.length;records+=entries.length;first=false;
  }
  if(parts.length)paragraphs.push(parts.join(''));
- return (note?'<p>'+historyEscape(note)+'</p>':'')+paragraphs.map(p=>'<p>'+p+'</p>').join('');
+ return paragraphs.map(p=>'<p>'+p+'</p>').join('');
 }
 const historyYears=[...new Set([...historyChapters.map(c=>c[0]),...historyByMonth.keys()].map(v=>v.slice(0,4)))].sort();
 const historyContent=document.querySelector('#history-content');
