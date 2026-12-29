@@ -201,3 +201,9 @@ html{scroll-padding-top:calc(var(--archive-header-height,88px) + 16px)}
 .stat-chart-readout{margin:12px 0 4px;padding:10px 12px;background:#f5f5f5;border-radius:6px;font-size:14px;min-height:22px;overflow-wrap:anywhere}
 .stat-chart input[type=range]{width:100%;accent-color:#444}
 @media(max-width:760px){.stat-chart{padding:10px}.stat-chart svg text{font-size:23px}.stat-chart-readout{font-size:13px}}
+
+/* Event-list navigation in the cumulative song ranking. */
+.stat-event-link{display:block;padding:8px 10px;border:1px solid var(--archive-line);border-radius:var(--archive-radius);font-size:12px;line-height:1.6;color:inherit;background:#fff;text-align:center;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.stat-event-link:hover,.stat-event-link:focus-visible{background:var(--archive-hover);border-color:var(--archive-strong)}
+@media(min-width:761px){.stat-head-linked,.stat-row-linked{grid-template-columns:minmax(0,1fr) 100px 110px minmax(160px,190px);gap:12px}.stat-head-linked span:last-child{text-align:center}}
+@media(max-width:760px){.stat-row-linked .stat-event-link{grid-column:1/-1;justify-self:end;padding:6px 10px;margin-top:3px}}
