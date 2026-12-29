@@ -28,7 +28,7 @@ function mediaCategories(value){
  if(present(text))tokens.push(text.trim());
  return [...new Set(tokens.length?tokens:['その他'])];
 }
-const mediaArtists=['RAY','内山結愛','甲斐莉乃','白川さやか','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希','大黒メロンちゃん','ねりね'];
+const mediaArtists=['RAY','内山結愛','甲斐莉乃','白川さやか','月日','琴山しずく','愛海','月海まお','紬実詩','春音友希','大黒メロンちゃん','ねりね','のうまらいず'];
 const otherArtist='__other_artists__';
 const mediaArtistLabel=artist=>artist===otherArtist?'その他のアーティスト':artist;
 const rowArtists=row=>{
@@ -36,12 +36,19 @@ const rowArtists=row=>{
  if(!names.length||names.some(name=>!mediaArtists.includes(name)))matched.push(otherArtist);
  return [...new Set(matched)];
 };
-const categoryPriority=['Official Music Video, 音源 など','ライブ動画','名盤ディスクレビューnote','#内山結愛一日一アルバム','#内山結愛一日一アイドル'];
+const rayProjects=new Set(['RAY3周年ワンマンライブ「works」Special Interview','Total Feedback - 配信番組 [SOME CANDY TALKING]']);
+const categoryArtists=(row,category)=>rayProjects.has(category)?['RAY']:rowArtists(row);
+const idolCategory='#内山結愛一日一アイドル';
+// Stable period keys preserve deep links, and future years are not silently excluded.
+const idolPeriod=row=>{const year=dateKey(row[0]).slice(0,4);return year==='2023'||year==='2024'?'2023-2024':/^\d{4}$/.test(year)?year:'undated';};
+const idolPeriodLabel=period=>period==='2023-2024'?'2023〜2024年':period==='undated'?'発信日未登録':period+'年';
+const categoryPriority=['Official Music Video, 音源 など','ライブ動画','名盤ディスクレビューnote','#内山結愛一日一アルバム','#内山結愛一日中ノイズ','#内山結愛一日一EMO','#内山結愛一日一邦EMO','#内山結愛一日一アイドル','#内山結愛一日一ブルーアルバム','#内山結愛一日一RAY','日記（内山結愛）'];
 const categoryOrder=(a,b)=>{const rank=v=>categoryPriority.includes(v)?categoryPriority.indexOf(v):v==='その他'?100:50;return rank(a)-rank(b)||a.localeCompare(b,'ja')};
 const artistCategories=new Map([...mediaArtists,otherArtist].map(artist=>[artist,new Set()]));
-for(const row of rows)for(const artist of rowArtists(row))for(const category of mediaCategories(row[6]))artistCategories.get(artist).add(category);
+for(const row of rows)for(const category of mediaCategories(row[6]))for(const artist of categoryArtists(row,category))artistCategories.get(artist).add(category);
 const artistParam=params.get('artist')??'';
-const categoryLink=(artist,category)=>'<a class="directory-card" href="'+page+'?view=category&amp;artist='+encodeURIComponent(artist)+'&amp;key='+encodeURIComponent(category)+'">'+esc(category)+'</a>';
+const categoryLink=(artist,category,period='')=>'<a class="directory-card" href="'+page+'?view=category&amp;artist='+encodeURIComponent(artist)+'&amp;key='+encodeURIComponent(category)+(period?'&amp;period='+encodeURIComponent(period):'')+'">'+esc(category+(period?'（'+idolPeriodLabel(period)+'）':''))+'</a>';
+const categoryLinks=(artist,category)=>category===idolCategory?[...new Set(rows.filter(row=>categoryArtists(row,category).includes(artist)&&mediaCategories(row[6]).includes(category)).map(idolPeriod))].sort().map(period=>categoryLink(artist,category,period)):[categoryLink(artist,category)];
 const songMediaKeys=new Set(['Official Music Video, 音源 など','ライブ動画']);
 const mediaDateSort=(a,b)=>dateKey(a.row[0]).localeCompare(dateKey(b.row[0]))||a.index-b.index;
 const mediaSongNames=row=>{
@@ -76,13 +83,14 @@ const searchMedia=(records,query)=>{const needle=normalizeMediaSearch(query).tri
 if(!rows.length){
  list.innerHTML='<p class="reading">メディア情報は公開準備中です。</p>';
 }else if(!view){
- list.innerHTML=[...artistCategories].filter(([,categories])=>categories.size).map(([artist,categories])=>renderDirectorySection(mediaArtistLabel(artist),[...categories].sort(categoryOrder).map(category=>categoryLink(artist,category)))).join('');
+ list.innerHTML=[...artistCategories].filter(([,categories])=>categories.size).map(([artist,categories])=>renderDirectorySection(mediaArtistLabel(artist),[...categories].sort(categoryOrder).flatMap(category=>categoryLinks(artist,category)))).join('');
 }else{
  // Preserve existing deep links while exposing only artist/category directories in the menu.
  const group=groupsById.get(key);
- const accept=view==='category'?row=>rowArtists(row).includes(artistParam)&&mediaCategories(row[6]).includes(key):view==='all'?()=>true:view==='artist'?row=>listTokens(row[4]).includes(key):view==='medium'?row=>listTokens(row[2]).includes(key):view==='year'?row=>dateKey(row[0]).startsWith(key+'/'):view==='medium-group'&&group?row=>matchesMedium(row,group):()=>false;
+ const period=params.get('period')??'';
+ const accept=view==='category'?row=>categoryArtists(row,key).includes(artistParam)&&mediaCategories(row[6]).includes(key)&&(!period||key===idolCategory&&idolPeriod(row)===period):view==='all'?()=>true:view==='artist'?row=>listTokens(row[4]).includes(key):view==='medium'?row=>listTokens(row[2]).includes(key):view==='year'?row=>dateKey(row[0]).startsWith(key+'/'):view==='medium-group'&&group?row=>matchesMedium(row,group):()=>false;
  const records=rows.map((row,index)=>({row,index})).filter(({row})=>accept(row));
- document.querySelector('#page-title').textContent=view==='category'?mediaArtistLabel(artistParam)+'｜'+key:view==='all'?'すべてのメディア情報':view==='year'?key+'年のメディア情報':(group?.[1]||key)+'のメディア情報';
+ document.querySelector('#page-title').textContent=view==='category'?mediaArtistLabel(artistParam)+'｜'+key+(key===idolCategory&&period?'（'+idolPeriodLabel(period)+'）':''):view==='all'?'すべてのメディア情報':view==='year'?key+'年のメディア情報':(group?.[1]||key)+'のメディア情報';
  const back='<p><a class="archive-return" href="media-preview.html">メディアのメニューへ戻る</a></p>';
  const category=view==='category'?key:'';
  if(searchCategories.has(category)){
