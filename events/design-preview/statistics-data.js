@@ -14,11 +14,12 @@ function statLineup(event,track){
  const indices=lineups.map((l,i)=>({l,i})).filter(({l})=>date>=l.start&&(!l.end||date<=l.end));
  return indices.length===1?indices[0].i:-1;
 }
-function statMatches(event,track,artist,song,year='',lineup=''){
- return statEligible(event,track)&&statArtist(track.artist)===artist&&(!song||statSong(track.song)===song)&&(!year||event.date.startsWith(year+'/'))&&(lineup===''||statLineup(event,track)===Number(lineup));
+function statMatches(event,track,artist,song,year='',lineup='',includeJoint=false){
+ const credit=statArtist(track.artist);
+ return statEligible(event,track)&&(includeJoint?credit.split('｜').includes(artist):credit===artist)&&(!song||statSong(track.song)===song)&&(!year||event.date.startsWith(year+'/'))&&(lineup===''||statLineup(event,track)===Number(lineup));
 }
-function songEventsUrl(artist,song,year='',lineup=''){
+function songEventsUrl(artist,song,year='',lineup='',source=''){
  const q=new URLSearchParams({view:'song',artist:statArtist(artist),song:statSong(song)});
- if(year)q.set('year',year);if(lineup!=='')q.set('lineup',lineup);
+ if(year)q.set('year',year);if(lineup!=='')q.set('lineup',lineup);if(source==='statistics')q.set('source',source);
  return 'modal-preview.html?'+q.toString();
 }
