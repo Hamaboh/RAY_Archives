@@ -29,7 +29,7 @@ const discographyPublicRow=r=>[...Array.from({length:8},(_,i)=>text(r[i])),'',''
 const mediaPublicRow=r=>[r[0],r[1],r[2],r[4],r[5],r[6],r[3],r[8]].map(text);
 // Fail closed: only categories explicitly approved by the site owner may be exported.
 // Add exact spreadsheet category names here when the owner approves their publication.
-const PUBLIC_MEDIA_CATEGORIES=Object.freeze(["#内山結愛一日一アルバム","#内山結愛一日一アイドル","#ライヴコット","ライブ動画","Official Music Video, 音源 など","ワンマンライブ解説","名盤ディスクレビューnote"]);
+const PUBLIC_MEDIA_CATEGORIES=Object.freeze(["#内山結愛一日一アルバム","#内山結愛一日一アイドル","#ライヴコット","ライブ動画","Official Music Video, 音源 など","ワンマンライブ解説","名盤ディスクレビューnote","RAY3周年ワンマンライブ「works」Special Interview","Total Feedback - 配信番組 [SOME CANDY TALKING]","#内山結愛一日中ノイズ","#内山結愛一日一EMO","#内山結愛一日一邦EMO","#内山結愛一日一ブルーアルバム","#内山結愛一日一RAY","日記（内山結愛）","OTOTOY","音楽ナタリー"]);
 function approvedMediaCategories(value,allowed){
  const input=text(value).trim(),tokens=[];let token='',quoted=false;
  for(let i=0;i<input.length;i++){
@@ -47,6 +47,10 @@ function filterPublicMediaRows(rows,approved=PUBLIC_MEDIA_CATEGORIES){
  const allowed=new Set(approved),result=[];
  for(const row of rows){
   const categories=approvedMediaCategories(row[6],allowed);
+  // These two outlets are explicitly approved; the source records use the manual category 記事.
+  if(approvedMediaCategories(row[6],new Set(['記事'])).length){
+   for(const medium of text(row[2]).split(/[,，、｜\n]+/).map(v=>v.trim()))if(['OTOTOY','音楽ナタリー'].includes(medium)&&allowed.has(medium)&&!categories.includes(medium))categories.push(medium);
+  }
   if(!categories.length)continue;
   const encoded=categories.map(c=>/[,\n"]/.test(c)?'"'+c.replaceAll('"','""')+'"':c).join(', ');
   result.push([...row.slice(0,6),encoded,...row.slice(7,categories.includes("ライブ動画")?10:9)]);
