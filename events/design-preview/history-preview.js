@@ -218,6 +218,23 @@ const historyNotices=RAY_NOTICE_DATA.filter(r=>r[0]&&r[1]).sort((a,b)=>historyDa
 const historyTokens=v=>String(v??'').split(/[,，、｜\n]+/).map(v=>v.trim()).filter(Boolean);
 const historyClean=v=>String(v??'').replace(/\s+/g,' ').trim();
 const historyTitle=v=>historyEscape(historyClean(v));
+// Event verbs depend on the recorded format, not simply on being an event record.
+const historyActivityKind=(e,categories,venues)=>{
+ const title=String(e.title??''),series=String(e.series??'');
+ const onlineOnly=venues.length>0&&venues.every(v=>/^(?:ツイキャス|YouTube|Twitter\/X|Xスペース|Instagram|SpatialChat|ZAIKO|SHOWROOM|TikTok|ニコニコ|DOMMUNE)/i.test(v));
+ if(onlineOnly&&!/DOMMUNE/i.test(venues.join(' ')))return 'stream';
+ if(/個展|展示会|コットマト展|コットリップ展/.test(title))return 'exhibition';
+ if(categories.includes('オフ会イベント')||/オフ会|交流会|観光しよう|参拝|四葉のクローバー|BBQF|大運動会|お渡し会|サイン会|ポップアップストア|POPUP SPACE|公開自主練|公開レコーディング|大食い部|復帰おめでとう会|居酒屋RAY/.test(title+' '+venues.join(' ')))return 'participation';
+ const live=categories.some(c=>['ワンマンライブ','2マンライブ','3マンライブ'].includes(c))||/ライブ|\bLIVE\b|ONE.MAN|TWO.MAN|BAND SET|弾き語り|フェス|\bFEST\b|対バン|舞台|演劇|ミニライヴ|\bGIG\b/i.test(title);
+ if(live)return 'performance';
+ if(categories.includes('トークイベント')||/トーク|対談|インタビュー|講座|を語る|お喋り|おしゃべり|クリエイターの足元|ギターサウンド・ガイドライン|B2BtoU|ヨムとヨマナイ|重大発表/.test(title+' '+series))return 'participation';
+ if(categories.includes('配信イベント')||/配信/.test(title))return 'stream';
+ if(/ラジオ番組|FMラジオ|テレビ番組/.test(title+' '+venues.join(' ')))return 'performance';
+ if(categories.includes('特殊セットでの出演イベント'))return 'performance';
+ if(/PREDAWN|Total Feedback|エクストロメ|ギュウ農|YOIMACHI|Owl Nest|Neighbor\?|Relationship|Destroy the Wall|GLOWING UP|Past \+ New|tie in reaction|ALMOST TRANSPARENT/i.test(title+' '+series))return 'performance';
+ // If the record does not identify the format, use neutral wording rather than infer a live performance.
+ return 'participation';
+};
 const historyEventText=(e,omitActor=false)=>{
  const date=historyDate(e.date),categories=historyTokens(e.category),artists=historyTokens(e.performers),title='<span data-history-event="'+historyEscape(e.id)+'">'+(String(e.title).includes('「')?'『'+historyTitle(e.title)+'』':'「'+historyTitle(e.title)+'」')+'</span>';
  const actor=artists.length?historyEscape(artists.join('・')):'出演者';
@@ -231,15 +248,23 @@ const historyEventText=(e,omitActor=false)=>{
  // Some events have both solo and group appearances. Preserve the recorded artist names instead of assuming every appearance is by RAY.
  if(future)return title+'が'+(venue||'')+'開催予定となっている';
  if(artists.length===0)return venue+title+'のイベント記録が残っている';
- if(/個展|展示会/.test(e.title)&&artists.length===1&&String(e.title).includes(artists[0]))return subject+venue+title+'を開催した';
- if(hosts&&artists.length===1&&categories.includes('主催')&&String(e.title).startsWith(artists[0]+' presents'))return subject+venue+title+'を開催した';
- if(categories.includes('ワンマンライブ'))return venue+actor+'のワンマン'+title+'が行われた';
+ const kind=historyActivityKind(e,categories,venues);
+ const hosted=categories.some(c=>['主催','RAY大塚主催'].includes(c));
+ const rayOnly=artists.length===1&&artists[0]==='RAY';
+ if(kind==='stream'){
+   if(hosted)return subject+venue+title+(/配信/.test(e.title)?'を行った':'を配信した');
+   return subject+venue+title+(/配信/.test(e.title)?'に参加した':'の配信に参加した');
+ }
+ if(kind==='exhibition'&&artists.length===1&&String(e.title).includes(artists[0])&&hosted)return subject+venue+title+'を開催した';
+ if(hosted&&artists.length===1&&String(e.title).startsWith(artists[0]+' presents'))return subject+venue+title+'を開催した';
+ if(categories.includes('ワンマンライブ')&&kind==='performance')return venue+actor+'のワンマン'+title+'が行われた';
  // A RAY-only appearance at its own event does not need a redundant performer statement.
- if(artists.length===1&&artists[0]==='RAY'&&categories.some(c=>['主催','RAY大塚主催'].includes(c)))return venue+title+'が開催された';
- if(categories.includes('生誕イベント'))return venue+title+'が開催され、'+actor+'が出演した';
+ if(rayOnly&&hosted)return venue+title+'が開催された';
  if(categories.includes('リリースイベント'))return subject+venue+title+'に参加した';
- if(hosts)return venue+title+'が開催され、'+actor+'が出演した';
- return subject+venue+title+'に出演した';
+ const verb=kind==='performance'?'出演した':'参加した';
+ if(hosted&&artists.length===1&&kind!=='performance')return venue+title+'が開催され、'+actor+'が参加した';
+ if(hosts)return venue+title+'が開催され、'+actor+'が'+verb;
+ return subject+venue+title+'に'+verb;
 };
 const historyDiscText=(r)=>{
  const artists=historyTokens(r[2]),kind={Album:'アルバム',Single:'シングル',EP:'EP','Split EP':'スプリットEP','Split Single':'スプリットシングル'}[r[3]]||'音源';
