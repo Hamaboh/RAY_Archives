@@ -679,5 +679,12 @@ const RAY_LIMITED_DATA = [
 ["2026/12/17 19:00:00","内山結愛","DJ内山結愛","かがやき","文藝天国"],
 ["2026/12/17 19:00:00","内山結愛","DJ内山結愛","灰と砂","Kabanagu"],
 ["2026/12/17 19:00:00","内山結愛","DJ内山結愛","はなしてきかせて","pudelhunds"],
-["2026/12/17 19:00:00","内山結愛","DJ内山結愛","入口三","その感激と記録"]
+["2026/12/17 19:00:00","内山結愛","DJ内山結愛","入口三","その感激と記録"],
+["2026/12/30 17:30:00","RAY","RAYCHANZWERK SET","RAYCHANZWERK Intro","RAY"],
+["2026/12/30 17:30:00","RAY","RAYCHANZWERK SET","Blue Monday（RAYCHANZWERK SET Remix）","RAY"],
+["2026/12/30 17:30:00","RAY","RAYCHANZWERK SET","サイン（RAYCHANZWERK SET Remix）","RAY"],
+["2026/12/30 17:30:00","RAY","RAYCHANZWERK SET","フロンティア（RAYCHANZWERK SET Remix）","RAY"],
+["2026/12/30 17:30:00","RAY","EXPERIMENTAL VJ SET","RAIN SE","RAY"],
+["2026/12/30 17:30:00","RAY","EXPERIMENTAL VJ SET","JAPANESE SE","RAY"],
+["2026/12/30 17:30:00","RAY","EXPERIMENTAL VJ SET","Rock 'n' Roll SE","RAY"]
 ];
