@@ -76,6 +76,8 @@ function normalizeMediaSource(data){
  const header=data[0];
  if(old.every((v,i)=>header[i]===v))return data.slice(1);
  if(current.every((v,i)=>header[i]===v))return data.slice(1).map(r=>[r[0],r[1],r[2],r[8],r[3],r[4],r[5],r[6],r[7]]);
+ const reordered=[...current.slice(0,7),current[8],current[7]];
+ if(reordered.every((v,i)=>header[i]===v))return data.slice(1).map(r=>[r[0],r[1],r[2],r[7],r[3],r[4],r[5],r[6],r[8]]);
  throw Error('Media headers changed — review mapping before updating');
 }
 function goodsPublicRows(data){

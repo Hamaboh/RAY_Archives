@@ -275,6 +275,7 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  assert.deepEqual(mediaPublicRow(['date','title','medium']),['date','title','medium','','','','','']);
  const {linkedMediaRow,eventDateKey,goodsPublicRows,normalizeMediaSource}=require('./sync-preview.cjs');
  assert.deepEqual(normalizeMediaSource([['発信日','タイトル','媒体','アカウント名','アーティスト','URL','開演日時','関連楽曲','カテゴリー'],['date','title','medium','account','artist','url','event','song','category']]),[['date','title','medium','category','account','artist','url','event','song']]);
+ assert.deepEqual(normalizeMediaSource([['発信日','タイトル','媒体','アカウント名','アーティスト','URL','開演日時','カテゴリー','関連楽曲'],['date','title','medium','account','artist','url','event','category','song']]),[['date','title','medium','category','account','artist','url','event','song']]);
  const eventKey=eventDateKey('2026/1/2 9:30'),validLink=['2026/01/02','テスト','YouTube','ライブ動画','RAY','RAY','https://example.com','2026/01/02 09:30:00','曲'];
  assert.equal(linkedMediaRow(validLink,new Map([[eventKey,[{id:'E000001'}]]]))[9],'E000001');
  assert.equal(linkedMediaRow(validLink,new Map([[eventKey,[{id:'E000001'},{id:'E000002'}]]]))[9],undefined);
