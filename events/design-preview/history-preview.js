@@ -73,8 +73,10 @@ const historyManualSummaries={
   "5月23日、1stアルバム『Pink』リリース",
   "特殊セット”RAY BAND SET”を初実装",
   "8月24日、1st Oneman Live「birth」を無観客配信で開催",
+  "”RAY大塚主催”の起源となる公演",
   "10月21日、コンピレーションアルバム『Total Feedback 2020』リリース",
-  "事務所移籍により合同会社SOVAに所属"
+  "事務所移籍により合同会社SOVAに所属",
+  "2nd衣装を初披露"
  ]
 };
 const historyEscape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
