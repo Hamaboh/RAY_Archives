@@ -240,6 +240,37 @@ const count=(str,regexp)=>[...str.matchAll(regexp)].length;
  const discography=run('discography-preview.html');assert.ok(discography.eval('RAY_DISCOGRAPHY_DATA.every(r=>r.length<=14)'));
  const {schemas,mediaPublicRow,filterPublicMediaRows,PUBLIC_MEDIA_CATEGORIES}=require('./sync-preview.cjs');
  assert.deepEqual(schemas.find(s=>s[0]==='メディア情報'),['メディア情報','A:I',null]);
+ { // Draft events and their lists are withheld only while their ID is absent.
+ const {build}=require('./sync-preview.cjs');
+ const fixture=()=>({valueRanges:schemas.map(([tab,cols,header],i)=>{
+  const rows=[
+   [['RAY']], [['RAY','X','https://example.com']], [['2019/05/01','','','RAY','RAY']], [['2019/05/01','衣装']], [['2019/05/01','RAY','形態']], [['2019/05/01','お知らせ']],
+   [['E000001','FALSE','FALSE','2019/05/01 12:30','公開公演','','会場','','','RAY','','','','',''],['','FALSE','FALSE','2019/05/02 12:30','未採番公演','','会場','','','RAY','','','','','不正な仮分類']],
+   [[''],['不正な仮企画']], [['E000001','RAY','RAY','本編','1','曲'],['','RAY','RAY','本編','1','仮曲']],
+   [['2019/05/01','曲']], [['2019/05/01','RAY','RAY','限定曲']],
+   [['活動期間（開始）','2019/05/01'],['活動期間（終了）',''],['メンバー','RAY'],[],[],[],[],['曲','TRUE']],
+   [['2019/05/01','音源']], [['発信日','タイトル','媒体','アカウント名','アーティスト','URL','開演日時','関連楽曲','カテゴリー'],['2019/05/02','映像','YouTube','RAY','RAY','https://example.com','2019/05/02 12:30','曲','ライブ動画']],
+   [['発売日','グッズ名','アーティスト名','展開','価格','URL','コラボアーティスト','備考','発売開始イベント'],['2019/05/01','グッズ','RAY']],
+   [['発売開始イベント']], [['2019/05/01','','プロジェクト']]
+  ][i];
+  return {range:"'"+tab+"'!"+cols,values:header?[header,...rows]:rows};
+ })});
+ const pending=fixture(),pendingResult=build(pending);
+ assert.equal(pendingResult.summary.pendingEvents,1);
+ assert.equal(pendingResult.summary.pendingTracks,1);
+ assert.deepEqual(pendingResult.files['event-data.js'][1].map(e=>e.id),['E000001']);
+ assert.equal(pendingResult.files['media-data.js'][1][0][9],undefined);
+ const assigned=fixture();assigned.valueRanges[6].values[2][0]='E000002';assigned.valueRanges[6].values[2][14]='主催';assigned.valueRanges[7].values[2][0]='';assigned.valueRanges[8].values[2][0]='E000002';
+ const assignedResult=build(assigned);
+ assert.equal(assignedResult.summary.pendingEvents,0);assert.equal(assignedResult.summary.pendingTracks,0);
+ assert.deepEqual(assignedResult.files['event-data.js'][1].map(e=>e.id),['E000001','E000002']);
+ assert.equal(assignedResult.files['event-data.js'][1][1].tracks.length,1);
+ assert.equal(assignedResult.files['media-data.js'][1][0][9],'E000002');
+ const duplicate=fixture();duplicate.valueRanges[6].values[2][0]='E000001';assert.throws(()=>build(duplicate),/Missing or duplicate event ID/);
+ const malformed=fixture();malformed.valueRanges[6].values[2][0]='invalid';assert.throws(()=>build(malformed),/Missing or duplicate event ID/);
+ const orphan=fixture();orphan.valueRanges[8].values[2][0]='E999999';assert.throws(()=>build(orphan),/Unmatched setlist event ID/);
+ }
+
  assert.deepEqual(mediaPublicRow(['date','title','medium','category','account','artist','url','not-public']),['date','title','medium','account','artist','url','category','']);
  assert.deepEqual(mediaPublicRow(['date','title','medium']),['date','title','medium','','','','','']);
  const {linkedMediaRow,eventDateKey,goodsPublicRows,normalizeMediaSource}=require('./sync-preview.cjs');

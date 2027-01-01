@@ -107,10 +107,11 @@ function build(payload){
  const body=(i,required)=>data[i].slice(1).filter(r=>required?required(r):nonblank(r));
  const profiles=body(0,r=>r[0]).map(r=>r.slice(0,7)),accounts=body(1,r=>r[0]),lineups=body(2,r=>r[0]),outfits=body(3,r=>r[1]),forms=body(4,r=>r[2]);
  const profile={profiles,accounts,lineups,outfits,forms};
- const events=[],ids=new Map();
+ const events=[],ids=new Map();let pendingEvents=0,pendingTracks=0;
  for(let i=1;i<data[6].length;i++){
   const raw=data[6][i],r=[...raw.slice(0,5),...raw.slice(6)],c=[raw[5],data[7][i]?.[0]],id=text(r[0]),title=text(r[4]);
-  if(!id&&!title){if(r.slice(3).some(v=>text(v).trim())||nonblank(c))throw Error('Unidentified event row '+(i+1));continue;}
+  // Rows without an assigned event ID are drafts; keep them out of all public datasets.
+  if(!id.trim()){if(r.slice(3).some(v=>text(v).trim())||nonblank(c))pendingEvents++;continue;}
   if(!/^E\d+$/.test(id)||!title||ids.has(id))throw Error('Missing or duplicate event ID/title at row '+(i+1)+': '+id);
   validateFlags(c[0],validCategories,(source[6].values[0][5]==='カテゴリー'?'F':'O')+(i+1));validateFlags(c[1],validSeries,'P'+(i+1));
   const date=day(r[3]);if(!/^\d{4}\/\d{2}\/\d{2} \d{1,2}:\d{2}(?::\d{2})?$/.test(date))throw Error('Invalid event date: '+id);
@@ -119,8 +120,9 @@ function build(payload){
   const releaseTitles=Array.from(parseReleaseNotes(r[13])),totalFeedbackTypes=Array.from(parseFeedbackNotes(r[13]));if(releaseTitles.length)e.releaseTitles=releaseTitles;if(totalFeedbackTypes.length)e.totalFeedbackTypes=totalFeedbackTypes;
   events.push(e);ids.set(id,e);
  }
- for(let i=data[6].length;i<data[7].length;i++)if(nonblank(data[7][i]))throw Error('Classification without event ID at row '+(i+1));
+ for(let i=data[6].length;i<data[7].length;i++)if(nonblank(data[7][i]))pendingEvents++;
  let tracks=0;for(const r of body(8)){
+  if(!text(r[0]).trim()){pendingTracks++;continue;}
   const e=ids.get(text(r[0]));if(!e)throw Error('Unmatched setlist event ID: '+text(r[0]));
   e.tracks.push({artist:text(r[1]),form:text(r[2]),type:text(r[3]),order:text(r[4]),song:text(r[5])});tracks++;
  }
@@ -138,7 +140,7 @@ function build(payload){
   'discography-data.js':['RAY_DISCOGRAPHY_DATA',body(12,r=>r[1]).map(discographyPublicRow)], 'media-data.js':['RAY_MEDIA_DATA',media], 'goods-data.js':['RAY_GOODS_DATA',goods], 'collections-data.js':['RAY_COLLECTIONS_DATA',body(16,r=>r[2])]
  };
  for(const [name,[,rows]] of Object.entries(files))if(name!=='media-data.js'&&Array.isArray(rows)&&!rows.length)throw Error('Empty generated dataset: '+name);
- return {files,summary:{events:events.length,tracks,categoryEntered:events.filter(e=>classificationTokens(e.category).length).length,seriesEntered:events.filter(e=>classificationTokens(e.series).length).length,profiles:profiles.length,accounts:accounts.length,lineups:lineups.length,outfits:outfits.length,forms:forms.length,notices:files['notice-data.js'][1].length,songs:files['song-data.js'][1].length,limited:files['limited-data.js'][1].length,lineupSongs:lineupSongs.length,discography:files['discography-data.js'][1].length,media:files['media-data.js'][1].length,goods:goods.length,collections:files['collections-data.js'][1].length}};
+ return {files,summary:{events:events.length,tracks,pendingEvents,pendingTracks,categoryEntered:events.filter(e=>classificationTokens(e.category).length).length,seriesEntered:events.filter(e=>classificationTokens(e.series).length).length,profiles:profiles.length,accounts:accounts.length,lineups:lineups.length,outfits:outfits.length,forms:forms.length,notices:files['notice-data.js'][1].length,songs:files['song-data.js'][1].length,limited:files['limited-data.js'][1].length,lineupSongs:lineupSongs.length,discography:files['discography-data.js'][1].length,media:files['media-data.js'][1].length,goods:goods.length,collections:files['collections-data.js'][1].length}};
 }
 // Only metadata requests: no audio/video downloads, and never infer private from transient errors.
 function youtubeId(value){
