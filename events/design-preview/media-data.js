@@ -4351,5 +4351,6 @@ const RAY_MEDIA_DATA = [
 ["2026/12/30","いまは忘れられたひとつの物音のように / PSP Social","Twitter/X","内山結愛","内山結愛","https://x.com/__yuuaself__/status/2138180989121945787?5F=rzB7bXfdgDWRndRhTGU","#内山結愛一日一アルバム",""],
 ["2026/12/31","RAYの新曲「色鮮やか」配信、ひとひら山北せなが楽曲提供","音楽ナタリー","音楽ナタリー","RAY","https://natalie.mu/music/news/705567","音楽ナタリー","色鮮やか"],
 ["2026/12/31","RAY、ひとひら・山北せな提供の新曲「色鮮やか」のOTOTOY限定パッケージ期間限定販売スタート","OTOTOY","OTOTOY","RAY","https://ototoy.jp/news/133517","OTOTOY","色鮮やか"],
-["2026/12/31","色鮮やか / RAY","Twitter/X","内山結愛","内山結愛","https://x.com/__yuuaself__/status/2138589014760599852?Dk=KLsygWVgtzZ2JjFcXZM","#内山結愛一日一アルバム",""]
+["2026/12/31","色鮮やか / RAY","Twitter/X","内山結愛","内山結愛","https://x.com/__yuuaself__/status/2138589014760599852?Dk=KLsygWVgtzZ2JjFcXZM","#内山結愛一日一アルバム",""],
+["2026/12/31","SOME CANDY TALKING December 2026","YouTube","Only FeedbackTV","内山結愛,\n春音友希","https://www.youtube.com/watch?v=6Ff9RZXZbSo","Total Feedback - 配信番組 [SOME CANDY TALKING]",""]
 ];
